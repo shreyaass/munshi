@@ -21,8 +21,8 @@
 
 | Resource | Link | Description |
 |---|---|---|
-| **Android App** | [**Download Munshi APK (`munshi-app-debug.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) | Native Android APK with offline IndexedDB cache, timid haptic clicks, and instant startup. |
-| **Web App / PWA** | [**Launch Live Web App (shreyaass.github.io/munshi)**](https://shreyaass.github.io/munshi/) | Instant in Chrome, Safari, Edge. Installable as PWA on desktop & iOS. |
+| **Android App** | [**Download Munshi APK (`munshi-app-debug.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) | Native Android APK with responsive home widgets (`4×3`, `4×2`, `2×2`), `<100ms` Quick-Add overlay, Share-to-Scan UPI OCR, live voice pitch waves, and offline IndexedDB cache. |
+| **Web App / PWA** | [**Launch Live Web App (shreyaass.github.io/munshi)**](https://shreyaass.github.io/munshi/) | Instant in Chrome, Safari, Edge. Installable PWA with icon shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, and `'n'` desktop shortcut. |
 | **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://shreyaass.github.io/munshi/#/landing) | Editorial showcase with phone preview, value cards, and setup triggers. |
 | **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://shreyaass.github.io/munshi/#/tour) | Walkthrough with direct GitHub template and script links. |
 | **Excel Template** | [**Download `ExpenseManager-template.xlsx`**](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) | Optional pre-formatted spreadsheet template (or start blank at `sheets.new`). |
@@ -63,10 +63,14 @@ Most expense tracker apps force you to store your private bank details, transact
 ### Why you'll love it:
 - **100% Private**: Nobody else ever sees your financial numbers — not even us. It talks directly to your private Google account.
 - **Works Offline**: Add expenses or transfer money anywhere, even on a plane. The app syncs seamlessly once you're back online.
-- **Refined Sound & Haptics**: Subtle, timid mechanical clicks and chimes for transaction logs, theme toggles, and sync operations.
+- **Home-Screen Widgets & Instant Pop-up**: Resize freely across **`4×3`** (with stacked, scrollable rising-water **Goals cards**), **`4×2`**, and **`2×2`** (circular threshold ring + `− / + / Mic / Scan` grid), plus a quick pop-up overlay synced with your Dark/Light theme.
+- **Share or Upload Payment Screenshots**: Hit **Share → Munshi** straight from **Google Pay, PhonePe, Paytm, BHIM, CRED, Amazon Pay**, or bank apps (or upload a screenshot inside Munshi) — reads amount, payee, reference ID, and account privately on your device.
+- **Record Entries by Speaking**: Tap the mic and speak naturally (*"Spent 120 on chai from Kotak"*). Munshi fills in the whole entry and shows a quick confirmation pop-up before saving.
+- **PWA Shortcuts & Global Quick Add**: Long-press the installed PWA icon for **Add expense**, **Add income**, **Scan receipt**, or **Voice entry**, or press `n` anywhere on Desktop.
+- **Bahi Reveal & Theme-Aware Loaders**: Custom animated terracotta & brass Kaala Bahi launch reveal, subtle haptic clicks, and a focused post-install Android welcome flowing straight into the guided tour.
 - **Fluid Saving Goals**: Visual animated water cards show exactly how close you are to buying that new phone, laptop, or dream vacation.
-- **Monthly Spending Guardrails**: Dynamic daily-safe pacing bar keeps you disciplined before you overspend.
-- **Dual Themes**: Obsidian Dark & Warm Sand Light crafted with Fraunces serif and IBM Plex Mono typography.
+- **Monthly Spending Guardrails**: Color-shifting daily-safe pacing bar (`Emerald → Amber → Crimson`) keeps you disciplined before you overspend.
+- **Dual Themes**: Obsidian Dark & Warm Sand/Copper Light crafted with Fraunces, Inter, and IBM Plex Mono typography.
 - **Zero Cost Forever**: Built on free Google Drive and Apps Script quotas (more than enough for a lifetime of expenses).
 
 ---
@@ -141,13 +145,13 @@ Munshi is engineered as a **local-first peer-to-cloud reactive system**:
 ```text
 ├── apps/
 │   ├── app/               # React 19 + Vite PWA + Capacitor Android wrapper
-│   │   ├── android/       # Native Android Studio project (Capacitor)
+│   │   ├── android/       # Native Android Studio project (widgets, QuickAdd overlay, ML Kit OCR, speech)
 │   │   ├── public/promo/  # Deployed cinematic promo trailer
-│   │   ├── src/           # UI components, pages, hooks, sound engine
+│   │   ├── src/           # UI components, pages, receipt/voice parsers, widget bridge
 │   │   └── capacitor.config.ts
 │   └── script/            # Modular Apps Script source files (.gs)
 ├── packages/
-│   └── core/              # Shared platform-agnostic business logic & unit tests
+│   └── core/              # Shared ledger math, receipt/voice parsers & unit tests (@em/core)
 ├── promo/                 # Standalone full-motion promotional ad source
 ├── sheet/                 # Bundled AppsScript.gs & Excel template generator
 ├── scripts/               # Icon & asset generation pipelines
