@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FluidWaterLayer } from '../components/GoalCard';
 import { Icon, type IconName } from '../components/Icon';
 import { FeatureExplorer, SectionDivider } from '../components/LandingFeatures';
@@ -162,82 +162,120 @@ function LiveLedgerPreview() {
 
 function CaptureAndWidgetShowcase() {
   const [widgetView, setWidgetView] = useState<'4x3' | '2x2'>('4x3');
+  const [hasSwitched, setHasSwitched] = useState(false);
+
+  const selectView = (next: '4x3' | '2x2') => {
+    sound.play('click');
+    setHasSwitched(true);
+    setWidgetView(next);
+  };
 
   return (
-    <figure className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.45)] space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-4">
-        <div className="space-y-0.5">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent font-semibold">
-            FAST ENTRY · ANDROID &amp; PWA
-          </span>
-          <h3 className="font-display text-xl sm:text-2xl font-medium text-text">
-            Add entries in seconds via Widget, Voice, or Screenshot.
-          </h3>
-        </div>
-        <a
-          href="https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk"
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => sound.play('click')}
-          className="inline-flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent transition-all"
-        >
-          <Icon name="download" size={16} />
-          <span>Download Android APK</span>
-        </a>
+    <figure className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-4 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.45)] space-y-5">
+      <div className="border-b border-line/60 pb-4 space-y-1">
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent font-semibold block">
+          FAST ENTRY · ANDROID &amp; PWA
+        </span>
+        <h3 className="font-display text-lg sm:text-2xl font-medium text-text">
+          Add entries in seconds via Widget, Voice, or Screenshot.
+        </h3>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: Responsive Widget Interactive Card */}
-        <div className="lg:col-span-6 rounded-2xl border border-line bg-bg/75 p-5 flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-              Home-Screen Widget
-            </span>
-            <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[10px] font-mono">
-              <button
-                type="button"
-                onClick={() => {
-                  sound.play('click');
-                  setWidgetView('4x3');
-                }}
-                className={`px-2 py-0.5 rounded-md transition ${
-                  widgetView === '4x3' ? 'bg-accent text-on-accent font-semibold' : 'text-muted'
-                }`}
-              >
-                4×3 Goals
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.play('click');
-                  setWidgetView('2x2');
-                }}
-                className={`px-2 py-0.5 rounded-md transition ${
-                  widgetView === '2x2' ? 'bg-accent text-on-accent font-semibold' : 'text-muted'
-                }`}
-              >
-                2×2 Ring
-              </button>
+        <div className="lg:col-span-6 rounded-2xl border border-line bg-bg/75 p-3.5 sm:p-5 flex flex-col justify-between space-y-3.5 sm:space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-muted">
+                Home-Screen Widget
+              </span>
+              {!hasSwitched && (
+                <motion.span
+                  animate={{ opacity: [0.55, 1, 0.55], x: [0, 2, 0] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                  className="hidden sm:inline-flex items-center gap-0.5 font-mono text-[9.5px] text-accent font-semibold"
+                >
+                  · Tap size →
+                </motion.span>
+              )}
             </div>
+
+            <motion.div
+              animate={!hasSwitched ? { scale: [1, 1.045, 1] } : undefined}
+              transition={!hasSwitched ? { duration: 2.1, repeat: Infinity, ease: 'easeInOut' } : undefined}
+              className="relative inline-flex items-center rounded-xl border border-accent/55 bg-surface p-1 text-[10.5px] font-mono shrink-0 shadow-[0_0_16px_rgba(200,164,92,0.18)]"
+            >
+              {!hasSwitched && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1 -right-1 flex h-2.5 w-2.5"
+                >
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
+                </span>
+              )}
+
+              {(['4x3', '2x2'] as const).map((viewKey) => {
+                const isActive = widgetView === viewKey;
+                const label = viewKey === '4x3' ? '4×3 Goals' : '2×2 Ring';
+                return (
+                  <button
+                    key={viewKey}
+                    type="button"
+                    onClick={() => selectView(viewKey)}
+                    className={`relative z-10 px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'text-on-accent font-semibold'
+                        : 'text-text hover:text-accent font-medium'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="landing-widget-size-pill"
+                        transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-accent shadow-sm -z-10"
+                      />
+                    )}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </motion.div>
           </div>
 
-          {widgetView === '4x3' ? (
-            <div className="rounded-2xl border border-line bg-surface p-4 space-y-3 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-mono text-lg font-bold text-text">₹18,600 left</div>
-                  <div className="font-mono text-[11px] text-muted">₹1,550/d safe · 12d left</div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={widgetView}
+              initial={{ opacity: 0, y: 6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {widgetView === '4x3' ? (
+            <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-2.5 sm:space-y-3 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-base sm:text-lg font-bold text-text leading-tight">
+                    ₹18,600 left
+                  </div>
+                  <div className="font-mono text-[10px] sm:text-[11px] text-muted whitespace-nowrap mt-0.5">
+                    ₹1,550/d safe · 12d left
+                  </div>
                 </div>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-income/15 text-income font-semibold">
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-income/15 text-income font-semibold whitespace-nowrap shrink-0">
                   On track · 38%
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 text-[11px] font-semibold">
-                <div className="rounded-lg bg-accent text-on-accent py-1.5 text-center">− Expense</div>
-                <div className="rounded-lg border border-line bg-raised text-income py-1.5 text-center">+ Income</div>
-                <div className="rounded-lg border border-line bg-raised text-accent py-1.5 text-center inline-flex items-center justify-center gap-1">
-                  <Icon name="document_scanner" size={13} />
+              <div className="grid grid-cols-[1.15fr_1.1fr_0.92fr_0.52fr] gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold">
+                <div className="rounded-lg bg-accent text-on-accent py-1.5 px-1 text-center whitespace-nowrap">
+                  − Expense
+                </div>
+                <div className="rounded-lg border border-line bg-raised text-income py-1.5 px-1 text-center whitespace-nowrap">
+                  + Income
+                </div>
+                <div className="rounded-lg border border-line bg-raised text-accent py-1.5 px-1 text-center inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                  <Icon name="document_scanner" size={12} />
                   <span>Scan</span>
                 </div>
                 <div className="rounded-lg border border-line bg-raised text-accent py-1.5 text-center inline-flex items-center justify-center">
@@ -245,24 +283,28 @@ function CaptureAndWidgetShowcase() {
                 </div>
               </div>
 
-              <div className="relative overflow-hidden rounded-xl border border-accent/40 bg-raised/70 p-3 flex items-center justify-between">
-                <div className="flex items-center gap-2.5 relative z-10">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-accent">
-                    <Icon name="shield" size={16} />
+              <div className="relative overflow-hidden rounded-xl border border-accent/40 bg-raised/70 p-2.5 sm:p-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 relative z-10 min-w-0">
+                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-accent">
+                    <Icon name="shield" size={15} />
                   </span>
-                  <div>
-                    <div className="text-xs font-medium text-text">Emergency Buffer</div>
-                    <div className="font-mono text-[10px] text-text/80 font-medium">₹1,28,000 / ₹2,00,000</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-text truncate">Emergency Buffer</div>
+                    <div className="font-mono text-[9.5px] sm:text-[10px] text-text/80 font-medium whitespace-nowrap">
+                      ₹1,28,000 / ₹2,00,000
+                    </div>
                   </div>
                 </div>
-                <span className="font-mono text-sm font-bold text-text relative z-10 drop-shadow-sm">64%</span>
+                <span className="font-mono text-sm font-bold text-text relative z-10 drop-shadow-sm shrink-0">
+                  64%
+                </span>
                 <FluidWaterLayer percent={64} minHeight={36} tone="accent" />
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-line bg-surface p-4 flex items-center justify-between gap-4 shadow-sm max-w-[290px] mx-auto w-full">
-              <div className="flex flex-col items-center">
-                <div className="relative h-20 w-20 flex items-center justify-center">
+            <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 shadow-sm max-w-[290px] mx-auto w-full">
+              <div className="flex flex-col items-center shrink-0">
+                <div className="relative h-[74px] w-[74px] sm:h-20 sm:w-20 flex items-center justify-center">
                   <svg className="h-full w-full -rotate-90" viewBox="0 0 80 80">
                     <circle cx="40" cy="40" r="32" fill="none" stroke="var(--line)" strokeWidth="6" />
                     <circle
@@ -282,42 +324,46 @@ function CaptureAndWidgetShowcase() {
                     <span className="text-[9px] text-muted">left</span>
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-income mt-1">₹1.55k/d · 38%</span>
+                <span className="font-mono text-[9.5px] sm:text-[10px] text-income mt-1 whitespace-nowrap">
+                  ₹1.55k/d · 38%
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 flex-1">
-                <div className="h-11 rounded-xl bg-accent text-on-accent flex items-center justify-center font-bold text-base">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2 flex-1">
+                <div className="h-10 sm:h-11 rounded-xl bg-accent text-on-accent flex items-center justify-center font-bold text-base">
                   −
                 </div>
-                <div className="h-11 rounded-xl border border-line bg-raised text-income flex items-center justify-center font-bold text-base">
+                <div className="h-10 sm:h-11 rounded-xl border border-line bg-raised text-income flex items-center justify-center font-bold text-base">
                   +
                 </div>
-                <div className="h-11 rounded-xl border border-line bg-raised text-accent flex items-center justify-center">
-                  <Icon name="mic" size={18} />
+                <div className="h-10 sm:h-11 rounded-xl border border-line bg-raised text-accent flex items-center justify-center">
+                  <Icon name="mic" size={17} />
                 </div>
-                <div className="h-11 rounded-xl border border-line bg-raised text-accent flex items-center justify-center">
-                  <Icon name="document_scanner" size={18} />
+                <div className="h-10 sm:h-11 rounded-xl border border-line bg-raised text-accent flex items-center justify-center">
+                  <Icon name="document_scanner" size={17} />
                 </div>
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
 
           <p className="text-xs text-muted leading-relaxed">
             Syncs live with your in-app theme (Obsidian Dark / Warm Copper Light), shifts limit colors at 75% and 90% thresholds, and launches a &lt;100ms translucent Quick-Add overlay.
           </p>
         </div>
 
-        {/* Right: On-Device Voice Wave + Receipt OCR Stack */}
+        {/* Right: On-Device Voice Wave + Receipt Screenshot Stack */}
         <div className="lg:col-span-6 grid grid-cols-1 gap-4">
-          <div className="rounded-2xl border border-line bg-bg/75 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-accent font-semibold">
+          <div className="rounded-2xl border border-line bg-bg/75 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.12em] text-accent font-semibold">
                 Log entries by speaking
               </span>
-              <Icon name="mic" size={18} className="text-accent" />
+              <Icon name="mic" size={18} className="text-accent shrink-0" />
             </div>
-            <div className="rounded-xl border border-accent/40 bg-surface px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1 h-5">
+            <div className="rounded-xl border border-accent/40 bg-surface px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-1 h-5 shrink-0">
                 {[35, 70, 50, 95, 65, 45, 85, 100, 60, 40, 75, 50].map((h, i) => (
                   <motion.span
                     key={i}
@@ -328,7 +374,7 @@ function CaptureAndWidgetShowcase() {
                   />
                 ))}
               </div>
-              <span className="font-mono text-[11px] text-text truncate">
+              <span className="font-mono text-[10.5px] sm:text-[11px] text-text break-words">
                 &ldquo;Spent 180 on filter coffee from HDFC&rdquo;
               </span>
             </div>
@@ -337,12 +383,12 @@ function CaptureAndWidgetShowcase() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-line bg-bg/75 p-5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-income font-semibold">
+          <div className="rounded-2xl border border-line bg-bg/75 p-4 sm:p-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.12em] text-income font-semibold">
                 Share or upload payment screenshots
               </span>
-              <Icon name="document_scanner" size={18} className="text-income" />
+              <Icon name="document_scanner" size={18} className="text-income shrink-0" />
             </div>
             <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
               {['GPay', 'PhonePe', 'Paytm', 'BHIM', 'CRED', 'Amazon Pay', 'Bank Apps'].map((app) => (
@@ -607,6 +653,84 @@ function WhatWeOfferButton({
         />
       </motion.svg>
     </button>
+  );
+}
+
+function DownloadApkButton({ className }: { className: string }) {
+  const { animCount, pending, replay, trigger } = useDelayedButtonAction(480);
+  const apkUrl = 'https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk';
+
+  return (
+    <a
+      href={apkUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onMouseEnter={replay}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        trigger(() => {
+          window.open(apkUrl, '_blank', 'noopener,noreferrer');
+        });
+      }}
+      className={className}
+    >
+      <span>Download APK</span>
+      <motion.svg
+        key={animCount}
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        className="text-accent shrink-0"
+        animate={{
+          y: pending ? [0, -6, 0] : 0,
+          scale: pending ? [1, 1.32, 1] : [0.92, 1.08, 1],
+        }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+        aria-hidden="true"
+      >
+        {/* Android Droid Head Silhouette matching Munshi Brass/Copper Theme */}
+        <motion.path
+          d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0.3 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+        />
+        <motion.path
+          d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z"
+          fill="currentColor"
+          fillOpacity="0.16"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0.2, opacity: 0.4 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.44, ease: 'easeOut' }}
+        />
+        <motion.circle
+          cx="9.2"
+          cy="12.4"
+          r="1.1"
+          fill="currentColor"
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
+        />
+        <motion.circle
+          cx="14.8"
+          cy="12.4"
+          r="1.1"
+          fill="currentColor"
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
+        />
+      </motion.svg>
+    </a>
   );
 }
 
@@ -971,9 +1095,9 @@ export function Landing() {
             HERO SECTION
             ========================================================================= */}
         <section className="pt-2 sm:pt-4 pb-10 md:pb-16">
-          <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-10 xl:gap-14 w-full">
+          <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-10 xl:gap-10 w-full">
             {/* Hero Copy */}
-            <div className="flex flex-col items-center text-center space-y-5 sm:space-y-6 xl:items-start xl:text-left xl:col-span-6">
+            <div className="flex flex-col items-center text-center space-y-5 sm:space-y-6 xl:items-start xl:text-left xl:col-span-7 min-w-0">
               <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.16em] uppercase text-accent/90 bg-accent/10 px-3.5 py-1 rounded-full border border-accent/20 w-fit">
                 <span>&lt;/&gt;</span>
                 <span>Open Source · MIT Licensed</span>
@@ -993,23 +1117,27 @@ export function Landing() {
                 Track income, expenses, budgets, and goals across all your accounts — add entries effortlessly from home widgets, payment screenshots, or voice, all stored inside your own Google Sheet.
               </p>
 
-              {/* Desktop Primary CTA */}
-              <div className="hidden xl:flex flex-col items-start gap-4 pt-2">
-                <div className="flex flex-wrap items-center gap-3">
+              {/* Desktop Primary CTA (All 4 equal height on single line, plenty of room in col-span-7) */}
+              <div className="hidden xl:flex flex-col items-start gap-4 pt-2 max-w-full">
+                <div className="flex flex-nowrap items-center gap-2">
                   <GetStartedCoinButton
                     onNavigate={() => navigate('/tour')}
-                    coinSize={22}
-                    className="inline-flex items-center justify-center gap-3 rounded-2xl bg-accent px-8 py-4 text-base font-semibold text-on-accent shadow-xl shadow-accent/30 hover:brightness-105 hover:scale-[1.02] transition-all active:scale-[0.98] group cursor-pointer"
+                    coinSize={18}
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/30 hover:brightness-105 hover:scale-[1.02] transition-all active:scale-[0.98] group cursor-pointer"
                   />
 
                   <WhatWeOfferButton
                     onClick={() => scrollToSection('core-features')}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-line bg-surface/70 px-6 py-4 text-sm font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
                   />
 
                   <HowItWorksButton
                     onClick={() => scrollToSection('how')}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-line bg-surface/70 px-5 py-4 text-sm font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
+                  />
+
+                  <DownloadApkButton
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
                   />
                 </div>
 
@@ -1055,7 +1183,7 @@ export function Landing() {
             </div>
 
             {/* Right Column: Video Player on Web, Zero-Bloat Bahi Khata Glance on Native APK */}
-            <div className="w-full max-w-3xl xl:max-w-none xl:col-span-6 mx-auto flex flex-col items-center">
+            <div className="w-full max-w-3xl xl:max-w-none xl:col-span-5 min-w-0 mx-auto flex flex-col items-center">
               <div className="relative w-full">
                 <div
                   className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-accent/25 via-transparent to-accent/15 blur-2xl opacity-75 dark:opacity-90 -z-10"
@@ -1218,23 +1346,27 @@ export function Landing() {
                 )}
               </div>
 
-              {/* Tablet & Mobile Primary CTA */}
+              {/* Tablet & Mobile Primary CTA (Uniform 2x2 Grid on Mobile, 4-across on Tablet) */}
               <div className="xl:hidden flex flex-col items-center gap-4 pt-7 w-full">
-                <div className="flex flex-wrap items-center justify-center gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full max-w-md sm:max-w-2xl">
                   <GetStartedCoinButton
                     onNavigate={() => navigate('/tour')}
-                    coinSize={20}
-                    className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-accent px-7 py-3.5 text-sm sm:text-base font-semibold text-on-accent shadow-xl shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
+                    coinSize={18}
+                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
+                  />
+
+                  <DownloadApkButton
+                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-accent/18 transition-all cursor-pointer"
                   />
 
                   <WhatWeOfferButton
                     onClick={() => scrollToSection('core-features')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface/70 px-5 py-3.5 text-sm font-semibold text-text hover:bg-raised transition-all cursor-pointer"
+                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-raised transition-all cursor-pointer"
                   />
 
                   <HowItWorksButton
                     onClick={() => scrollToSection('how')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface/70 px-5 py-3.5 text-sm font-semibold text-text hover:bg-raised transition-all cursor-pointer"
+                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-raised transition-all cursor-pointer"
                   />
                 </div>
 
