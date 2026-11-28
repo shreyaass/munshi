@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/compact_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <!-- Left Half: Option A Color-Shifting Circular Ring Gauge -->
+    <LinearLayout
+        android:id="@+id/compact_ring_panel"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingRight="6dp">
+
+        <FrameLayout
+            android:layout_width="86dp"
+            android:layout_height="86dp"
+            android:layout_gravity="center">
+
+            <ImageView
+                android:id="@+id/compact_ring_img"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Monthly budget ring" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:id="@+id/compact_left_val"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/ibm_plex_mono_medium"
+                    android:maxLines="1"
+                    android:text="₹14.2k"
+                    android:textColor="#E9E6DF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/compact_left_lbl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="left"
+                    android:textColor="#9AA1AB"
+                    android:textSize="9sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/compact_safe_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_mono_medium"
+            android:maxLines="1"
+            android:text="₹1.18k/d · 0%"
+            android:textColor="#10B981"
+            android:textSize="9.5sp" />
+    </LinearLayout>
+
+    <!-- Right Half: 2x2 Essential Icon Grid (-, +, Mic, Scan) -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/compact_btn_expense"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="5dp"
+                android:layout_marginBottom="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_btn_dark">
+
+                <ImageView
+                    android:id="@+id/compact_icon_expense"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Add Expense"
+                    android:src="@drawable/ic_minus" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/compact_btn_income"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginBottom="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_dark">
+
+                <ImageView
+                    android:id="@+id/compact_icon_income"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Add Income"
+                    android:src="@drawable/ic_plus" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/compact_btn_voice"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_dark">
+
+                <ImageView
+                    android:id="@+id/compact_icon_voice"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Speak Entry"
+                    android:src="@drawable/ic_mic_voice" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/compact_btn_scan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_dark">
+
+                <ImageView
+                    android:id="@+id/compact_icon_scan"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Scan Receipt"
+                    android:src="@drawable/ic_scan_receipt" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,11 +1,15 @@
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { motion } from 'framer-motion';
+import { AddModal } from './AddModal';
 import { Icon, type IconName } from './Icon';
-import { Logo } from './Logo';
+import { Logo, MunshiLoader } from './Logo';
 import { useConnectionState } from '../lib/connection';
 import { useSync } from '../lib/SyncProvider';
 import { setLocalMeta, useDirtyCount, useMetaValue, useSyncMeta, useTabRows } from '../lib/repo';
+import { ShareReceiver } from '../lib/receiptScanner';
+import { useWidgetSync } from '../lib/widgetBridge';
 import { sound } from '../lib/sound';
 import { useAppUpdate } from '../lib/updater';
 
@@ -174,6 +178,7 @@ export function Layout() {
   const { conn } = useConnectionState();
   const dirty = useDirtyCount();
   const location = useLocation();
+  const navigate = useNavigate();
   const onboarded = useMetaValue('onboarded', '');
   const { lastSync } = useSyncMeta();
   const accounts = useTabRows('Accounts');
@@ -181,10 +186,56 @@ export function Layout() {
 
   const ready = accounts !== undefined && lastSync !== null;
   const noAccounts = (accounts?.length ?? 0) === 0;
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+
+  useWidgetSync(Boolean(conn));
 
   useEffect(() => {
     if (ready && onboarded !== '1' && !noAccounts) void setLocalMeta('onboarded', '1');
   }, [ready, onboarded, noAccounts]);
+
+  // Global desktop shortcut: press 'n' anywhere outside text inputs to open Quick Add
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'n') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if (location.pathname === '/') return;
+      e.preventDefault();
+      setQuickAddOpen(true);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [location.pathname]);
+
+  // Route native Android Share Intent -> Add screen from any active screen
+  useEffect(() => {
+    if (!conn || !Capacitor.isNativePlatform()) return;
+    let sub: { remove: () => Promise<void> } | null = null;
+
+    void ShareReceiver.getPendingShare()
+      .then((pending) => {
+        if (pending && (pending.text || pending.error) && location.pathname !== '/') {
+          navigate('/?shared=native');
+        }
+      })
+      .catch(() => {});
+
+    void ShareReceiver.addListener('receiptShared', () => {
+      navigate('/?shared=native');
+    })
+      .then((handle) => {
+        sub = handle;
+      })
+      .catch(() => {});
+
+    return () => {
+      void sub?.remove();
+    };
+  }, [conn, location.pathname, navigate]);
 
   if (!conn) return <Navigate to="/landing" replace />;
   if (ready && onboarded !== '1' && noAccounts) return <Navigate to="/welcome" replace />;
@@ -192,17 +243,7 @@ export function Layout() {
   // Prevent flashing the main app / Add screen before the initial sheet sync decides
   // whether this user should land in #/welcome onboarding or straight in the app.
   if (!ready && onboarded !== '1') {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-4 bg-bg px-6 text-text">
-        <Logo className="h-12 w-12 animate-pulse" />
-        <div className="text-center space-y-1">
-          <p className="font-display text-lg font-medium text-text">Opening Munshi…</p>
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
-            Syncing your Google Sheet
-          </p>
-        </div>
-      </div>
-    );
+    return <MunshiLoader title="Opening Munshi…" subtitle="Syncing your Google Sheet" />;
   }
 
   const onAdd = location.pathname === '/';
@@ -332,6 +373,8 @@ export function Layout() {
           </div>
         </nav>
       </div>
+
+      <AddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
     </div>
   );
 }

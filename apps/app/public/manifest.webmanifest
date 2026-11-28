@@ -46,6 +46,33 @@
       "short_name": "Income",
       "url": "/#/?type=income",
       "description": "Log a credit"
+    },
+    {
+      "name": "Scan receipt",
+      "short_name": "Scan",
+      "url": "/#/?scan=1",
+      "description": "Scan a payment screenshot"
+    },
+    {
+      "name": "Voice entry",
+      "short_name": "Speak",
+      "url": "/#/?voice=1",
+      "description": "Dictate an expense or income"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "screenshot",
+          "accept": ["image/*"]
+        }
+      ]
+    }
+  }
 }

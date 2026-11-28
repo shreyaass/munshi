@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { MunshiLoader, MunshiStartupSplash } from './components/Logo';
 import { SyncProvider } from './lib/SyncProvider';
 import { Add } from './pages/Add';
 import { Accounts } from './pages/Accounts';
@@ -19,17 +20,18 @@ const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default:
 
 function PageFallback() {
   return (
-    <div className="space-y-3 pt-2">
-      <div className="h-28 animate-pulse rounded-2xl bg-surface-muted " />
-      <div className="h-24 animate-pulse rounded-xl bg-surface-muted " />
-      <div className="h-40 animate-pulse rounded-xl bg-surface-muted " />
-    </div>
+    <MunshiLoader
+      compact
+      title="Loading Dashboard…"
+      subtitle="Preparing charts & limits"
+    />
   );
 }
 
 export function App() {
   return (
     <HashRouter>
+      <MunshiStartupSplash />
       <SyncProvider>
         <Routes>
           <Route path="/landing" element={<Landing />} />

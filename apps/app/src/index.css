@@ -331,3 +331,65 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   .goal-wave-slow,
   .goal-wave-fast { animation: none; }
 }
+
+/* ── Bahi Reveal Logo & Theme Loader Animations ──────────────────────── */
+@keyframes munshi-cover-lift {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.86); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes munshi-spine-lock {
+  0%   { opacity: 0; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes munshi-arch-draw {
+  0%   { stroke-dashoffset: 170; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes munshi-arch-cycle {
+  0%   { stroke-dashoffset: 170; opacity: 0.35; }
+  55%  { stroke-dashoffset: 0; opacity: 1; }
+  85%  { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -170; opacity: 0.35; }
+}
+
+@keyframes munshi-ribbon-drop {
+  0%   { opacity: 0; transform: scaleY(0); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes munshi-aura-pulse {
+  0%, 100% { opacity: 0.22; transform: scale(0.92); }
+  50%      { opacity: 0.50; transform: scale(1.07); }
+}
+
+@keyframes munshi-ink-sweep {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(220%); }
+}
+
+.munshi-logo-reveal .munshi-logo-aura   { transform-origin: 50px 50px; animation: munshi-aura-pulse 2.6s ease-in-out infinite; }
+.munshi-logo-reveal .munshi-logo-cover  { transform-origin: 50px 50px; animation: munshi-cover-lift 0.48s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.munshi-logo-reveal .munshi-logo-spine  { transform-origin: 29px 50px; animation: munshi-spine-lock 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+.munshi-logo-reveal .munshi-logo-arch   { stroke-dasharray: 170; animation: munshi-arch-draw 0.62s cubic-bezier(0.4, 0, 0.2, 1) 0.30s both; }
+.munshi-logo-reveal .munshi-logo-ribbon { transform-origin: 66px 80px; animation: munshi-ribbon-drop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 0.64s both; }
+
+.munshi-logo-loop .munshi-logo-aura   { transform-origin: 50px 50px; animation: munshi-aura-pulse 2.1s ease-in-out infinite; }
+.munshi-logo-loop .munshi-logo-arch   { stroke-dasharray: 170; animation: munshi-arch-cycle 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+.munshi-ink-rail {
+  animation: munshi-ink-sweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .munshi-logo-reveal *,
+  .munshi-logo-loop *,
+  .munshi-ink-rail {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

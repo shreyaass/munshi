@@ -397,21 +397,157 @@ function HowItWorksButton({
   );
 }
 
+function AndroidLanding({
+  resolved,
+  onToggleTheme,
+  onNavigate,
+}: {
+  resolved: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onNavigate: (to: string) => void;
+}) {
+  const [replayKey, setReplayKey] = useState(0);
+
+  return (
+    <div className="relative min-h-dvh bg-bg text-text flex flex-col justify-between overflow-x-hidden transition-colors duration-300 px-5 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)]">
+      {/* Ambient Kaala Bahi backdrop */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10 select-none" aria-hidden="true">
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle_at_center,rgba(169,95,50,0.42)_0%,transparent_68%)] dark:bg-[radial-gradient(circle_at_center,rgba(200,164,92,0.42)_0%,transparent_68%)] blur-[85px]" />
+      </div>
+
+      {/* Top minimal bar */}
+      <header className="mx-auto flex w-full max-w-md items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+          Android · Installed
+        </span>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.play('click');
+            onToggleTheme();
+          }}
+          aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface/80 text-accent shadow-sm active:scale-95 transition"
+        >
+          <Icon name={resolved === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
+        </button>
+      </header>
+
+      {/* Center Welcome Hero */}
+      <main className="mx-auto flex w-full max-w-md flex-col items-center text-center my-auto py-6 space-y-6">
+        <button
+          type="button"
+          onClick={() => setReplayKey((k) => k + 1)}
+          aria-label="Replay Munshi logo animation"
+          className="relative flex items-center justify-center rounded-3xl p-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Logo key={replayKey} mode="reveal" className="h-24 w-24" />
+        </button>
+
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl font-medium tracking-tight text-text leading-tight">
+            Welcome to <span className="text-accent">Munshi</span>
+          </h1>
+          <p className="text-sm text-muted leading-relaxed max-w-xs mx-auto">
+            Your private Kaala Bahi ledger synced directly to your own Google Sheet — zero central servers, zero logins.
+          </p>
+        </div>
+
+        {/* 3 Android Trust Cards */}
+        <div className="grid grid-cols-3 gap-2.5 w-full pt-1">
+          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
+            <div className="flex justify-center text-accent">
+              <Icon name="shield" size={19} />
+            </div>
+            <div className="text-[11px] font-semibold text-text leading-tight">100% Yours</div>
+            <div className="text-[10px] text-muted leading-tight">Your Google Sheet</div>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
+            <div className="flex justify-center text-accent">
+              <Icon name="widgets" size={19} />
+            </div>
+            <div className="text-[11px] font-semibold text-text leading-tight">Home Widget</div>
+            <div className="text-[10px] text-muted leading-tight">Voice &amp; Scan</div>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
+            <div className="flex justify-center text-accent">
+              <Icon name="offline_pin" size={19} />
+            </div>
+            <div className="text-[11px] font-semibold text-text leading-tight">Offline Ready</div>
+            <div className="text-[10px] text-muted leading-tight">Syncs anytime</div>
+          </div>
+        </div>
+      </main>
+
+      {/* Primary Action + Quick Shortcut Footer */}
+      <footer className="mx-auto w-full max-w-md space-y-3">
+        <GetStartedCoinButton
+          label="Get Started · 5-Min Setup Tour"
+          onNavigate={() => onNavigate('/tour')}
+          coinSize={20}
+          className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-sm font-semibold text-on-accent shadow-xl shadow-accent/25 active:scale-[0.98] transition-all cursor-pointer"
+        />
+
+        <div className="flex items-center justify-between px-1 text-[11px] text-muted">
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              onNavigate('/tour?step=5');
+            }}
+            className="underline underline-offset-2 hover:text-accent transition-colors"
+          >
+            Already have a Sheet URL? Quick connect
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('click');
+                onNavigate('/privacy');
+              }}
+              className="hover:text-text transition-colors"
+            >
+              Privacy
+            </button>
+            <span className="opacity-40">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('click');
+                onNavigate('/terms');
+              }}
+              className="hover:text-text transition-colors"
+            >
+              Terms
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
 export function Landing() {
   const navigate = useNavigate();
   const { resolved, setMode } = useTheme();
   const isNative = Capacitor.isNativePlatform();
 
-  // Sticky Scroll-to-Top State (Visible only after scrolling)
+  // Sticky Scroll-to-Top State (Visible only after scrolling on web)
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
+    if (isNative) return;
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 250);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isNative]);
 
   // Native Video Player State (Web/Desktop only)
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -420,6 +556,17 @@ export function Landing() {
   const [isMuted, setIsMuted] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  // Android APK users already installed the app — show the concise post-install welcome
+  if (isNative) {
+    return (
+      <AndroidLanding
+        resolved={resolved}
+        onToggleTheme={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
+        onNavigate={(to) => navigate(to)}
+      />
+    );
+  }
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -514,7 +661,7 @@ export function Landing() {
           ========================================================================= */}
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] px-6 sm:px-10 md:px-12 pb-4 md:py-6">
         <div className="flex items-center gap-2.5 sm:gap-3 select-none">
-          <Logo className="h-8 w-8 sm:h-9 sm:w-9 shrink-0" />
+          <Logo mode="reveal" className="h-8 w-8 sm:h-9 sm:w-9 shrink-0" />
           <span className="font-display text-xl font-semibold tracking-tight text-text">
             Munshi
           </span>

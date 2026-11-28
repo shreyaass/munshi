@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Header Row: Logo + Limit Left + Today & Threshold Status -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_logo_badge"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_btn_dark"
+            android:fontFamily="@font/fraunces_medium"
+            android:gravity="center"
+            android:text="₹"
+            android:textColor="#0D0F12"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_limit_left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/ibm_plex_mono_medium"
+                android:maxLines="1"
+                android:text="Munshi Quick Add"
+                android:textColor="#E9E6DF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_safe_daily"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/ibm_plex_mono_medium"
+                android:maxLines="1"
+                android:text="Tap any button to log in seconds"
+                android:textColor="#9AA1AB"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_today_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_pill_dark"
+                android:fontFamily="@font/ibm_plex_mono_medium"
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp"
+                android:text="Today ₹0"
+                android:textColor="#E9E6DF"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/widget_threshold_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/inter_semibold"
+                android:text="On track · 0%"
+                android:textColor="#10B981"
+                android:textSize="9sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 24-Tick Threshold Equalizer Limit Bar (rendered as crisp multi-color Bitmap) -->
+    <ImageView
+        android:id="@+id/widget_equalizer_bar"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_marginTop="8dp"
+        android:contentDescription="Monthly budget equalizer bar"
+        android:scaleType="fitXY" />
+
+    <!-- Primary 4-Action Row: Expense / Income / Scan / Voice -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_btn_expense"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1.05"
+            android:background="@drawable/widget_btn_dark"
+            android:fontFamily="@font/inter_semibold"
+            android:gravity="center"
+            android:text="− Expense"
+            android:textColor="#0D0F12"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/widget_btn_income"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_dark"
+            android:fontFamily="@font/inter_semibold"
+            android:gravity="center"
+            android:text="+ Income"
+            android:textColor="#6FB38F"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:id="@+id/widget_btn_scan"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="5dp"
+            android:layout_weight="0.86"
+            android:background="@drawable/widget_pill_dark"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp">
+
+            <ImageView
+                android:id="@+id/widget_icon_scan"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:contentDescription="Scan receipt"
+                android:src="@drawable/ic_scan_receipt" />
+
+            <TextView
+                android:id="@+id/widget_label_scan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/inter_semibold"
+                android:text="Scan"
+                android:textColor="#C8A45C"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_btn_voice"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="5dp"
+            android:layout_weight="0.54"
+            android:background="@drawable/widget_pill_dark"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_icon_voice"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="Speak entry"
+                android:src="@drawable/ic_mic_voice" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 4x3 Only: Scrollable Stacked Liquid Goals Deck (auto-hidden when resized to 4x2) -->
+    <LinearLayout
+        android:id="@+id/widget_goals_section"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp">
+
+            <TextView
+                android:id="@+id/widget_goals_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter_semibold"
+                android:letterSpacing="0.06"
+                android:text="GOALS STACK · SWIPE"
+                android:textColor="#9AA1AB"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/widget_goal_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_semibold"
+                android:paddingLeft="6dp"
+                android:paddingRight="2dp"
+                android:text="Next ▾"
+                android:textColor="#C8A45C"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="3dp"
+            android:layout_weight="1">
+
+            <StackView
+                android:id="@+id/widget_goals_stack"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:loopViews="true" />
+
+            <TextView
+                android:id="@+id/widget_goals_empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_pill_dark"
+                android:fontFamily="@font/inter_medium"
+                android:gravity="center"
+                android:text="Open Munshi → Goals to track savings waves here"
+                android:textColor="#9AA1AB"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Footer: Default Bank + Open App -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_bank_footer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_medium"
+            android:maxLines="1"
+            android:text="Bank: Account"
+            android:textColor="#9AA1AB"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/widget_open_app"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/fraunces_medium"
+            android:text="Open Munshi →"
+            android:textColor="#C8A45C"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

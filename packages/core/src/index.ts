@@ -9,3 +9,5 @@ export * from './client.js';
 export * from './sync.js';
 export * from './quick.js';
 export * from './goals.js';
+export * from './receipt.js';
+export * from './voice.js';

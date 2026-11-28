@@ -16,8 +16,10 @@ import {
 import { Icon } from './Icon';
 import { CustomDatePicker } from './CustomDatePicker';
 import { AddCategoryModal } from './AddCategoryModal';
+import { ReceiptAssistBar, type ScannedBannerInfo } from './ReceiptAssistBar';
 import { addContribution, addTransaction, useTabRows, useTransactions } from '../lib/repo';
 import { asBool, asNumber, asString, categoriesFor } from '../lib/analytics';
+import { rememberPayeeCategory, type ReceiptScanOutcome } from '../lib/receiptScanner';
 import { useSync } from '../lib/SyncProvider';
 import { sound } from '../lib/sound';
 
@@ -34,11 +36,13 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(todayISO());
+  const [payee, setPayee] = useState('');
   const [note, setNote] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [showAllCats, setShowAllCats] = useState(false);
+  const [scannedBanner, setScannedBanner] = useState<ScannedBannerInfo | null>(null);
 
   // Income goal allocation
   const [putTowardsGoal, setPutTowardsGoal] = useState(true);
@@ -142,9 +146,11 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
   useEffect(() => {
     if (open) {
       setAmount('');
+      setPayee('');
       setNote('');
       setShowAllCats(false);
       setNoteOpen(false);
+      setScannedBanner(null);
       setDate(todayISO());
       setGoalAllocations({});
       setPutTowardsGoal(true);
@@ -196,8 +202,10 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
         categoryId,
         accountId,
         date,
+        payee: payee.trim(),
         notes: note.trim(),
       });
+      void rememberPayeeCategory(payee, categoryId);
       sound.play(direction);
 
       // Write contributions if allocated to goals
@@ -232,6 +240,30 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
   const savingsAccountName = useMemo(() => {
     return defaultSavingsAccount ? asString(defaultSavingsAccount.name) : 'Savings';
   }, [defaultSavingsAccount]);
+
+  function handleReceiptScanned(outcome: ReceiptScanOutcome, source: 'receipt' | 'voice' = 'receipt') {
+    const { parsed, suggestedCategoryId, isDuplicate } = outcome;
+    setDirection(parsed.direction);
+    if (parsed.amountPaise && parsed.amountPaise > 0) {
+      const rupees = Math.floor(parsed.amountPaise / 100);
+      const frac = parsed.amountPaise % 100;
+      setAmount(frac === 0 ? String(rupees) : `${rupees}.${String(frac).padStart(2, '0')}`);
+    }
+    if (parsed.payee) setPayee(parsed.payee);
+    if (parsed.notes) {
+      setNote(parsed.notes);
+      setNoteOpen(true);
+    }
+    if (parsed.date) setDate(parsed.date);
+    if (parsed.matchedAccountId) setAccountId(parsed.matchedAccountId);
+    if (suggestedCategoryId && categoryRows) {
+      const matchCat = categoriesFor(categoryRows, parsed.direction).find(
+        (c) => asString(c.id) === suggestedCategoryId,
+      );
+      if (matchCat) setCategoryId(suggestedCategoryId);
+    }
+    setScannedBanner({ parsed, isDuplicate, source });
+  }
 
   return (
     <AnimatePresence>
@@ -286,6 +318,19 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
               >
                 Income
               </button>
+            </div>
+
+            {/* Receipt Screenshot Scan / Paste SMS / Voice Speak */}
+            <div className="pt-3">
+              <ReceiptAssistBar
+                compact
+                accounts={accounts}
+                categories={categoryRows ?? []}
+                transactions={transactions}
+                scannedBanner={scannedBanner}
+                onClearBanner={() => setScannedBanner(null)}
+                onScanned={(outcome, src) => handleReceiptScanned(outcome, src)}
+              />
             </div>
 
             {/* Amount input */}
@@ -486,6 +531,19 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                     </div>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Optional Payee input (shown when receipt detected or payee entered) */}
+            {(payee || scannedBanner) && (
+              <div className="pb-2.5">
+                <input
+                  type="text"
+                  value={payee}
+                  onChange={(e) => setPayee(e.target.value)}
+                  placeholder="Payee / Sender..."
+                  className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-xs text-text placeholder:text-muted outline-none focus:border-accent"
+                />
               </div>
             )}
 

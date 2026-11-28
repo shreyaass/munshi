@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import {
   QUICK_PICKS,
   categoryUsage,
@@ -16,6 +17,7 @@ import {
 import { AmountPad } from '../components/AmountPad';
 import { AccountForm, EMPTY_ACCOUNT, type AccountDraft } from '../components/AccountForm';
 import { Icon } from '../components/Icon';
+import { ReceiptAssistBar, type ScannedBannerInfo } from '../components/ReceiptAssistBar';
 import { Sheet } from '../components/Sheet';
 import { CustomDatePicker } from '../components/CustomDatePicker';
 import {
@@ -31,6 +33,15 @@ import {
   useTransactions,
 } from '../lib/repo';
 import { asBool, asNumber, asString, categoriesFor, rowDate } from '../lib/analytics';
+import {
+  ShareReceiver,
+  analyzeReceiptText,
+  consumeNativeSharedReceipt,
+  consumePwaSharedReceipt,
+  rememberPayeeCategory,
+  type ReceiptScanOutcome,
+} from '../lib/receiptScanner';
+import { analyzeVoiceTranscript, captureVoiceTranscript } from '../lib/voiceCapture';
 import { useSync } from '../lib/SyncProvider';
 import { sound } from '../lib/sound';
 
@@ -101,6 +112,7 @@ export function Add() {
   const [accountDraft, setAccountDraft] = useState<AccountDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [scannedBanner, setScannedBanner] = useState<ScannedBannerInfo | null>(null);
 
   const categoryRows = useTabRows('Categories');
   const accountRows = useTabRows('Accounts');
@@ -238,6 +250,109 @@ export function Add() {
     }
   }, [accounts, accountId, seedDone]);
 
+  const applyReceiptOutcome = useCallback(
+    (outcome: ReceiptScanOutcome, source: 'receipt' | 'voice' = 'receipt') => {
+      const { parsed, suggestedCategoryId, isDuplicate } = outcome;
+      setDirection(parsed.direction);
+      if (parsed.amountPaise && parsed.amountPaise > 0) {
+        setRaw(prefillAmount(parsed.amountPaise));
+      }
+      if (parsed.payee) setPayee(parsed.payee);
+      if (parsed.notes) setNotes(parsed.notes);
+      if (parsed.date) setDate(parsed.date);
+      if (parsed.matchedAccountId) setAccountId(parsed.matchedAccountId);
+      if (suggestedCategoryId && categoryRows) {
+        const matchCat = categoriesFor(categoryRows, parsed.direction).find(
+          (c) => asString(c.id) === suggestedCategoryId,
+        );
+        if (matchCat) setCategoryId(suggestedCategoryId);
+      }
+      setScannedBanner({ parsed, isDuplicate, source });
+    },
+    [categoryRows],
+  );
+
+  // Consume incoming PWA Share Target (?shared=pwa), Native Share (?shared=native), Native Scan (?scan=1), or Voice (?voice=1)
+  const sharedParam = params.get('shared');
+  const scanParam = params.get('scan');
+  const voiceParam = params.get('voice');
+  useEffect(() => {
+    if (accountRows === undefined) return;
+    let active = true;
+
+    async function checkIncomingShare() {
+      if (sharedParam === 'pwa') {
+        const text = await consumePwaSharedReceipt();
+        if (active && text) {
+          const outcome = await analyzeReceiptText(text, accounts, transactions);
+          applyReceiptOutcome(outcome, 'receipt');
+        }
+        return;
+      }
+
+      if (voiceParam === '1') {
+        try {
+          const transcript = await captureVoiceTranscript();
+          if (active && transcript) {
+            const outcome = await analyzeVoiceTranscript(transcript, accounts, categoryRows ?? []);
+            applyReceiptOutcome(outcome, 'voice');
+          }
+        } catch {
+          // User cancelled or mic permission declined
+        }
+        return;
+      }
+
+      if (Capacitor.isNativePlatform()) {
+        if (scanParam === '1') {
+          try {
+            const res = await ShareReceiver.pickAndScanImage();
+            if (active && res?.text) {
+              const outcome = await analyzeReceiptText(res.text, accounts, transactions);
+              applyReceiptOutcome(outcome, 'receipt');
+            }
+          } catch {
+            // Cancelled or failed gracefully
+          }
+          return;
+        }
+        const pending = await consumeNativeSharedReceipt();
+        if (!active || !pending) return;
+        if (pending.text) {
+          const outcome = await analyzeReceiptText(pending.text, accounts, transactions);
+          applyReceiptOutcome(outcome, 'receipt');
+        } else if (pending.error) {
+          setToast(pending.error);
+        }
+      }
+    }
+
+    void checkIncomingShare();
+
+    let sub: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      void ShareReceiver.addListener('receiptShared', async (data) => {
+        if (!active) return;
+        await consumeNativeSharedReceipt();
+        if (data.text) {
+          const outcome = await analyzeReceiptText(data.text, accounts, transactions);
+          applyReceiptOutcome(outcome);
+        } else if (data.error) {
+          setToast(data.error);
+        }
+      })
+        .then((handle) => {
+          sub = handle;
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      void sub?.remove();
+    };
+  }, [sharedParam, scanParam, voiceParam, categoryRows, accountRows, accounts, transactions, applyReceiptOutcome]);
+
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 2200);
@@ -297,6 +412,7 @@ export function Add() {
         payee: payee.trim(),
         notes: notes.trim(),
       });
+      void rememberPayeeCategory(payee, categoryId);
       sound.play(direction);
 
       // Write contributions if allocated to goals
@@ -323,6 +439,7 @@ export function Add() {
       setNotes('');
       setRepeating(false);
       setDetailsOpen(false);
+      setScannedBanner(null);
       setGoalAllocations({});
       setPutTowardsGoal(false);
 
@@ -399,6 +516,21 @@ export function Add() {
             </button>
           ))}
         </div>
+
+        {/* Receipt Screenshot Scan / Paste SMS / Voice Speak */}
+        {editTarget === null && (
+          <div className="shrink-0 pt-2">
+            <ReceiptAssistBar
+              compact
+              accounts={accounts}
+              categories={categoryRows ?? []}
+              transactions={transactions}
+              scannedBanner={scannedBanner}
+              onClearBanner={() => setScannedBanner(null)}
+              onScanned={(outcome, src) => applyReceiptOutcome(outcome, src)}
+            />
+          </div>
+        )}
 
         {/* Amount display */}
         <div className="flex shrink-0 flex-col items-center justify-center pb-1 pt-2.5">

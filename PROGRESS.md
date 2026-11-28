@@ -17,12 +17,11 @@ pick up without re-deriving anything.
 
 ## Snapshot
 
-- **Now:** Production deployment live on Cloudflare Workers (`munshi.shreyaas.workers.dev`). Repository clean and audited for secrets; README updated with badges, quick navigation, and architecture documentation. Bang-Motion cinematic promo video (v2) implemented in `promo/index.html` featuring animated App-to-Sheet architecture diagram, real dashboard mockup, fluid goals, and dual-theme showcase.
-- **Phase:** Production web deployment live. Android / PWA ready.
-- **App state:** Munshi is hosted and accessible at `https://munshi.shreyaas.workers.dev/#/connect`. Client-side IndexedDB with direct Google Apps Script peer sync ensures zero middleman server. Dual theme (Dark Obsidian Brass + Warm Sand Copper), stacked fluid goal cards, and safe-to-spend limit guardrails fully operational.
-- **Schema:** v2 (`Categories.pinned`, `Categories.sort_order`), additive
-  migration, header matching by name. Unchanged since Session B.
-- **Session G (done):** see Session G section below.
+- **Now:** Hosted at `munshi.shreyaas.workers.dev`. Schema v3 live (`Goals`, `Contributions`, `GoalPeriods`, `Budgets`, `Accounts.kind/is_savings/last4/bank_name`). Setup Tour unified (5 steps with 1-click file copy for `Code.gs`, `ConnectionInfo.html`, and `appsscript.json`, `.xlsx -> Google Sheets` instructions, and `Connect.tsx` retired). Onboarding flows cleanly through empty account setup → guided Monthly Limit (All + multi-select accounts) → Dashboard. Inline & header `Add category` modals live, and `Goals` UI mock fallbacks removed.
+- **Phase:** Production web + Android/PWA setup stabilized. Next major milestone: **Phase 1 Smart Transaction Capture** (documented in `FUTURE_SCOPE.md`).
+- **App state:** Client-side IndexedDB with direct Apps Script peer sync (`last_sync` persisted, no session expiry until manual Disconnect). Dual theme (Obsidian Brass / Warm Copper), water-filled goal cards, and safe-to-spend monthly limits operational. Latest commits on `main`: `b341aa3` & `46edfb5`.
+- **Schema:** v3 (additive header matching by name). Unchanged `Setup.gs` + bundled `sheet/AppsScript.gs` + `sheet/ExpenseManager-template.xlsx`.
+- **Session H (2026-11-28 / 2026-11-29):** see Session H section below.
 
 ---
 
@@ -354,6 +353,29 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done.
     - Accelerated Act 1 with continuous camera dolly into the 3D ledger cover, seamlessly opening into accounting pages.
     - Added live animated Theme Switcher in Act 3 morphing the Guardrail card from Dark Obsidian to Crisp Warm Sand Light Mode in real-time.
     - Synchronized typography strictly with Munshi design tokens (`Fraunces`, `Inter`, `IBM Plex Mono`).
+
+---
+
+## Session H — Onboarding, Tour, Category UX & Goals Fixes (done, commits `b341aa3` & `46edfb5`)
+
+- [x] **Landing, Legal & Tour (`b341aa3`)**:
+  - Polished Landing privacy copy, animated rupee-coin CTA, self-drawing SVG icons (`?` and book), live fluid goal wave preview, and unified Privacy/Terms headers & MIT footer.
+  - Retired `Connect.tsx` (`/connect` → `/tour?step=5`); embedded 1-click copy cards in `Tour.tsx` for `Code.gs`, `ConnectionInfo.html`, and `appsscript.json`, plus `.xlsx → File → Save as Google Sheets` and `appsscript.json` editor instructions.
+  - Hardened `Code.gs` / `Setup.gs` / `ConnectionInfo.html` (`@OnlyCurrentDoc`, live `/exec` caching & interactive save dialog, blocked `/dev` URLs, Schema v3 template regenerated).
+- [x] **Sync Order, Empty Onboarding & Categories (`b341aa3`)**:
+  - `Tour.tsx` runs `syncOnce` immediately on connect and `Layout.tsx` shows a syncing gate while `!ready && onboarded !== '1'` so new users go straight to `#/welcome` without flashing `/` (`Add`).
+  - Removed hardcoded Kotak/HDFC defaults from `Onboarding.tsx`; added Step 2 Monthly Limit guide (`₹20,000` benchmark, multi-select account tracking, or Skip).
+  - Created reusable `AddCategoryModal.tsx` wired into `Dashboard.tsx` (desktop header + 3-column mobile bar) and `AddModal.tsx` (`+ Add category` chip, `Show all (N)` toggle, empty-category prompt).
+  - Upgraded `EditMonthlyLimitModal.tsx` & `Dashboard.tsx` via shared `resolveLimitAccounts()` to support All accounts + multi-select individual accounts.
+- [x] **Goals UI Bug Fixes & Tour Step 3 Warning (`46edfb5`)**:
+  - Removed `bud-daily` blank `₹0 / ₹0` row leak, hardcoded `₹18,420` spend fallback, fake Food/Groceries caps, and fake `Hit 10 of 10` monthly streak dots from `Goals.tsx`.
+  - Shared `findOverallBudgetRow()` across `Dashboard.tsx` & `Goals.tsx` (`repo.ts` reuses `bud-total`), improved `0%` `GoalCard` contrast, and moved the urgent Step 4 deployment warning onto Tour Step 3.
+- [x] **Documented & Built Phase 1 Smart Receipt Capture (`FUTURE_SCOPE.md`)**:
+  - Built multi-bank/UPI receipt parser `parseReceiptText()` in `packages/core/src/receipt.ts` (GPay Paid, GPay Received detail + bank last-4 + note pill + UTR, India Post Payments Bank with OCR tolerance, PhonePe, Paytm, and Indian Bank SMS) + 5 unit tests in `receipt.test.ts` (48 total `@em/core` tests).
+  - Built `receiptScanner.ts` + reusable `ReceiptAssistBar.tsx` inside both `Add.tsx` and `AddModal.tsx`: **Scan screenshot** (lazy `tesseract.js` WASM offline OCR on Web/PWA), **Paste SMS/text**, pre-fill confirmation banner, UTR duplicate detection, and local `payee -> category` memory.
+  - Wired PWA Web Share Target (`public/sw.js` + `manifest.webmanifest`) and Android Capacitor `ShareReceiverPlugin.java` + `MainActivity.java` (`ACTION_SEND` `image/*` & `text/plain` + Google ML Kit on-device Text Recognition `16.0.1` + `pickAndScanImage()`).
+  - Built Android Home-Screen Widget (`MunshiWidgetProvider.java`, `munshi_widget.xml`, `QuickAddActivity.java`, `MunshiQuickTileService.java`, `MunshiWidgetPlugin.java`, `widgetBridge.ts`): 4×2 live monthly limit pulse + quick Expense/Income/Scan/Voice/preset chips mirroring Munshi's resolved Dark/Light theme, translucent Floating Quick-Add overlay (Category, Bank, Amount, Remark, ML Kit Scan, `RecognizerIntent` Voice Dictation via `NativeVoiceParser`), Android Quick Settings tile, 4 PWA shortcuts (`Add expense`, `Add income`, `Scan receipt`, `Voice entry`), Web Speech API (`voiceCapture.ts` + `parseVoiceText` in `@em/core` with 4 tests, 55 total), and desktop `n` Quick-Add shortcut.
+  - Documented Phase 2 (Android `NotificationListenerService`) and Phase 3 (CSV Statement Import) in `FUTURE_SCOPE.md`.
 
 ---
 
