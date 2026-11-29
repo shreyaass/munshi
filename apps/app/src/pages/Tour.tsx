@@ -18,14 +18,15 @@ interface TourStepMeta {
   stepNum: number;
   sidebarTitle: string;
   heading: string;
+  eta: string;
 }
 
 const TOUR_STEPS: TourStepMeta[] = [
-  { stepNum: 1, sidebarTitle: 'Get the template', heading: 'Get the official template' },
-  { stepNum: 2, sidebarTitle: 'Add the 3 script files', heading: 'Add the 3 script files' },
-  { stepNum: 3, sidebarTitle: 'Run Setup in the sheet', heading: 'Run Setup in the sheet' },
-  { stepNum: 4, sidebarTitle: 'Deploy /exec Web App', heading: 'Deploy Web App & Token' },
-  { stepNum: 5, sidebarTitle: 'Connect & start tracking', heading: 'Connect & start tracking' },
+  { stepNum: 1, sidebarTitle: 'Get the template', heading: 'Get the official template', eta: '~1 min · Step 1 of 5' },
+  { stepNum: 2, sidebarTitle: 'Add the 3 script files', heading: 'Add the 3 script files', eta: '~2 min · 3 quick copies' },
+  { stepNum: 3, sidebarTitle: 'Run Setup in the sheet', heading: 'Run Setup in the sheet', eta: 'Halfway there!' },
+  { stepNum: 4, sidebarTitle: 'Deploy /exec Web App', heading: 'Deploy Web App & Token', eta: 'Almost ready!' },
+  { stepNum: 5, sidebarTitle: 'Connect & start tracking', heading: 'Connect & start tracking', eta: 'Final step · Go live' },
 ];
 
 interface ScriptFileSpec {
@@ -134,6 +135,95 @@ function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
         <pre className="max-h-56 overflow-auto border-t border-line/60 bg-[#0D0F12] text-[#EAE6DF] p-3.5 text-[11px] font-mono leading-relaxed select-all">
           <code>{file.content}</code>
         </pre>
+      )}
+    </div>
+  );
+}
+
+function CheckTask({
+  id,
+  num,
+  checked,
+  onToggle,
+  children,
+}: {
+  id: string;
+  num: number;
+  checked: boolean;
+  onToggle: (id: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        sound.play('click');
+        onToggle(id);
+      }}
+      className={`w-full rounded-xl border p-3 text-left flex items-start gap-3 transition-all cursor-pointer ${
+        checked
+          ? 'border-income/45 bg-income/8 text-text/75'
+          : 'border-line bg-bg/70 hover:border-accent/50 text-text/95'
+      }`}
+    >
+      <span
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-mono font-bold transition-all ${
+          checked
+            ? 'border-income bg-income text-white'
+            : 'border-accent/60 bg-accent/10 text-accent'
+        }`}
+      >
+        {checked ? <Icon name="check" size={12} className="stroke-[3]" /> : num}
+      </span>
+      <span className={`text-xs sm:text-sm leading-relaxed ${checked ? 'line-through decoration-muted/60' : ''}`}>
+        {children}
+      </span>
+    </button>
+  );
+}
+
+function CollapsibleNote({
+  title,
+  icon = 'info',
+  tone = 'accent',
+  children,
+}: {
+  title: string;
+  icon?: 'info' | 'warning' | 'lock';
+  tone?: 'accent' | 'income';
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className={`rounded-xl border transition-colors ${
+        tone === 'income' ? 'border-income/30 bg-income/5' : 'border-accent/35 bg-accent/8'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          sound.play('click');
+          setOpen((v) => !v);
+        }}
+        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold cursor-pointer"
+      >
+        <span className={`inline-flex items-center gap-1.5 ${tone === 'income' ? 'text-income' : 'text-accent'}`}>
+          <Icon name={icon} size={15} />
+          <span>{title}</span>
+        </span>
+        <Icon
+          name="expand_more"
+          size={16}
+          className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="px-3.5 pb-3 pt-0.5 text-xs text-muted leading-relaxed border-t border-line/40">
+          {children}
+        </div>
       )}
     </div>
   );
@@ -266,6 +356,11 @@ export function Tour() {
   };
 
   const [index, setIndex] = useState<number>(() => parseStepParam(searchParams.get('step')));
+  const [doneTasks, setDoneTasks] = useState<Record<string, boolean>>({});
+
+  const toggleTask = (id: string) => {
+    setDoneTasks((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   useEffect(() => {
     const paramStep = searchParams.get('step');
@@ -537,63 +632,57 @@ export function Tour() {
               transition={{ duration: 0.2, ease: 'easeOut' }}
               className="rounded-3xl border border-line bg-surface/75 backdrop-blur-md p-6 sm:p-8 shadow-xl space-y-6"
             >
-              <div className="space-y-2">
-                <p className="font-mono text-xs font-semibold tracking-[0.18em] text-accent uppercase">
-                  STEP {stepMeta.stepNum} OF {TOUR_STEPS.length}
-                </p>
-                <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-text">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-xs font-semibold tracking-[0.18em] text-accent uppercase">
+                    STEP {stepMeta.stepNum} OF {TOUR_STEPS.length}
+                  </p>
+                  <span className="font-mono text-[11px] text-muted">{stepMeta.eta}</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg">
+                  <motion.div
+                    className="h-full rounded-full bg-accent"
+                    initial={false}
+                    animate={{ width: `${((index + 1) / TOUR_STEPS.length) * 100}%` }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                </div>
+                <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-text pt-0.5">
                   {stepMeta.heading}
                 </h1>
               </div>
 
-              <div className="border-t border-line/60 pt-5 space-y-5">
+              <div className="border-t border-line/60 pt-4 space-y-4">
                 {/* ==================== STEP 1 ==================== */}
                 {index === 0 && (
                   <>
-                    <p className="text-sm sm:text-base text-muted leading-relaxed">
-                      Munshi stores your transactions, accounts, budgets, and goals inside your own Google Sheet using our pre-formatted template:
-                    </p>
+                    <div className="space-y-2">
+                      <CheckTask id="s1-1" num={1} checked={!!doneTasks['s1-1']} onToggle={toggleTask}>
+                        Download <code className="font-mono text-xs text-text">ExpenseManager-template.xlsx</code> below.
+                      </CheckTask>
+                      <CheckTask id="s1-2" num={2} checked={!!doneTasks['s1-2']} onToggle={toggleTask}>
+                        Upload it to <strong>Google Drive</strong> and open it.
+                      </CheckTask>
+                      <CheckTask id="s1-3" num={3} checked={!!doneTasks['s1-3']} onToggle={toggleTask}>
+                        Click <code className="font-mono text-xs text-text">File → Save as Google Sheets</code> so <strong>Extensions → Apps Script</strong> appears.
+                      </CheckTask>
+                    </div>
 
-                    <ol className="space-y-2.5 text-sm text-text/90">
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">1.</span>
-                        <span>
-                          Download{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">
-                            ExpenseManager-template.xlsx
-                          </code>{' '}
-                          with all columns, number formats, and dropdown validations pre-built.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">2.</span>
-                        <span>
-                          Upload it to your <strong>Google Drive</strong> and double-click to open it.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">3.</span>
-                        <span>
-                          Because it starts as an <code className="font-mono text-xs px-1 py-0.5 rounded bg-bg border border-line">.xlsx</code> file, convert it to a native Google Spreadsheet first: on the top bar click{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">
-                            File → Save as Google Sheets
-                          </code>{' '}
-                          — then you&apos;ll see <strong>Extensions → Apps Script</strong> inside the new tab.
-                        </span>
-                      </li>
-                    </ol>
-
-                    <div>
+                    <div className="flex items-center justify-between flex-wrap gap-2">
                       <a
                         href="https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx"
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => sound.play('click')}
+                        onClick={() => {
+                          sound.play('click');
+                          setDoneTasks((p) => ({ ...p, 's1-1': true }));
+                        }}
                         className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-xs sm:text-sm font-semibold text-on-accent shadow-sm hover:brightness-105 transition-all"
                       >
                         <Icon name="download" size={17} />
-                        <span>Download ExpenseManager-template.xlsx</span>
+                        <span>Download Template (.xlsx)</span>
                       </a>
+                      <span className="font-mono text-[10.5px] text-muted">Tap steps above as you finish</span>
                     </div>
 
                     <StepFigure stepIndex={0} />
@@ -603,23 +692,15 @@ export function Tour() {
                 {/* ==================== STEP 2 ==================== */}
                 {index === 1 && (
                   <>
-                    <p className="text-sm sm:text-base text-muted leading-relaxed">
-                      Inside your spreadsheet, open{' '}
-                      <code className="font-mono text-xs px-2 py-0.5 rounded bg-bg border border-line text-text">
-                        Extensions → Apps Script
-                      </code>{' '}
-                      on the top bar and add all <strong className="text-text">3 files</strong> below (including <strong className="text-text">ConnectionInfo.html</strong> and <strong className="text-text">appsscript.json</strong>):
+                    <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                      Open <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">Extensions → Apps Script</code> and paste these <strong className="text-text">3 files</strong>, then press <code className="font-mono text-xs">Ctrl+S</code> (<code className="font-mono text-xs">⌘S</code>):
                     </p>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {SCRIPT_FILES.map((f) => (
                         <CopyCodeCard key={f.id} file={f} />
                       ))}
                     </div>
-
-                    <p className="text-xs text-muted leading-relaxed">
-                      Save with <code className="font-mono px-1.5 py-0.5 rounded bg-bg border border-line">Ctrl+S</code> (<code className="font-mono px-1.5 py-0.5 rounded bg-bg border border-line">⌘S</code> on Mac). Adjust <code className="font-mono">timeZone</code> inside <code className="font-mono">appsscript.json</code> if needed.
-                    </p>
 
                     <StepFigure stepIndex={1} />
                   </>
@@ -628,57 +709,21 @@ export function Tour() {
                 {/* ==================== STEP 3 ==================== */}
                 {index === 2 && (
                   <>
-                    <p className="text-sm sm:text-base text-muted leading-relaxed">
-                      Switch back to your Google Sheet tab, <strong className="text-text">reload the page</strong>, and run Setup from the top menu:
-                    </p>
-
-                    <ol className="space-y-2.5 text-sm text-text/90">
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">1.</span>
-                        <span>
-                          Click{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">
-                            Munshi → 1. Setup / repair sheet
-                          </code>{' '}
-                          in the spreadsheet toolbar.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">2.</span>
-                        <span>
-                          Approve Google&apos;s one-time script permission for your sheet (<em>Advanced → Go to ... (unsafe) → Allow</em>, since the script lives inside your own account).
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">3.</span>
-                        <span>
-                          Setup creates any missing tabs, formulas (<code className="font-mono text-xs">View</code> &amp; <code className="font-mono text-xs">Read me</code>), and your 256-bit Access Token.
-                        </span>
-                      </li>
-                    </ol>
-
-                    <div className="rounded-2xl border border-accent/50 bg-accent/10 p-4 space-y-1.5 text-xs leading-relaxed">
-                      <p className="flex items-center gap-1.5 font-semibold text-accent">
-                        <Icon name="warning" size={16} />
-                        <span>Important: Complete Step 4 before pairing in Step 5</span>
-                      </p>
-                      <p className="text-text/90">
-                        Running Setup only creates your <strong>Access Token</strong> (always accessible anytime via{' '}
-                        <code className="font-mono text-text">Munshi → 2. Show connection info</code>). You still need to click{' '}
-                        <strong>Next</strong> and finish <strong>Step 4 (Deploy Web App)</strong> to generate and copy your live{' '}
-                        <code className="font-mono text-text">/exec</code> Web App URL before connecting.
-                      </p>
+                    <div className="space-y-2">
+                      <CheckTask id="s3-1" num={1} checked={!!doneTasks['s3-1']} onToggle={toggleTask}>
+                        Reload your Google Sheet tab and click <code className="font-mono text-xs text-text">Munshi → 1. Setup / repair sheet</code>.
+                      </CheckTask>
+                      <CheckTask id="s3-2" num={2} checked={!!doneTasks['s3-2']} onToggle={toggleTask}>
+                        Accept Google&apos;s prompt (<em>Advanced → Go to ... → Allow</em>) inside your own account.
+                      </CheckTask>
+                      <CheckTask id="s3-3" num={3} checked={!!doneTasks['s3-3']} onToggle={toggleTask}>
+                        Wait for the toast — your 256-bit Access Token is now generated.
+                      </CheckTask>
                     </div>
 
-                    <div className="rounded-2xl border border-income/30 bg-income/5 p-4 space-y-1 text-xs leading-relaxed">
-                      <p className="font-semibold text-income flex items-center gap-1.5">
-                        <Icon name="lock" size={15} />
-                        <span>Single-sheet access only</span>
-                      </p>
-                      <p className="text-muted">
-                        With <code className="font-mono text-text">@OnlyCurrentDoc</code> and <code className="font-mono text-text">spreadsheets.currentonly</code>, the script can access <strong>this spreadsheet alone</strong> — nothing else in your Google Drive.
-                      </p>
-                    </div>
+                    <CollapsibleNote title="Note: You still need Step 4's /exec URL before connecting" icon="warning">
+                      Setup creates your <strong>Access Token</strong> (always viewable via <code className="font-mono text-text">Munshi → 2. Show connection info</code>). Click <strong>Next</strong> for Step 4 to generate your live <code className="font-mono text-text">/exec</code> Web App URL.
+                    </CollapsibleNote>
 
                     <StepFigure stepIndex={2} />
                   </>
@@ -687,53 +732,24 @@ export function Tour() {
                 {/* ==================== STEP 4 ==================== */}
                 {index === 3 && (
                   <>
-                    <p className="text-sm sm:text-base text-muted leading-relaxed">
-                      Publish your script as a Web App so Munshi can sync directly over HTTPS:
-                    </p>
-
-                    <ol className="space-y-2.5 text-sm text-text/90">
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">1.</span>
-                        <span>
-                          In Apps Script, click{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">
-                            Deploy → New deployment
-                          </code>{' '}
-                          → select type <strong>Web app</strong>.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">2.</span>
-                        <span>
-                          Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then click <strong>Deploy</strong>.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">3.</span>
-                        <span>
-                          Copy the <strong>Web app URL</strong> right from the deployment dialog — verify it ends in{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-income/10 text-income font-semibold">/exec</code>{' '}
-                          (do not use a <code className="font-mono text-xs text-expense">/dev</code> test URL).
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <span className="font-mono text-xs font-bold text-accent mt-0.5">4.</span>
-                        <span>
-                          Back in the sheet, open{' '}
-                          <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line text-text">
-                            Munshi → 2. Show connection info
-                          </code>{' '}
-                          to copy your <strong>Access Token</strong> (and paste &amp; Save your <code className="font-mono">/exec</code> URL there for later devices), then click <strong>Next</strong>.
-                        </span>
-                      </li>
-                    </ol>
-
-                    <div className="rounded-2xl border border-line bg-bg/60 p-4 space-y-1 text-xs leading-relaxed">
-                      <p className="font-semibold text-accent">Why &quot;Who has access: Anyone&quot;?</p>
-                      <p className="text-muted">
-                        It only allows the app to reach your endpoint without OAuth app review. Every request without your private 256-bit Access Token is rejected immediately.
-                      </p>
+                    <div className="space-y-2">
+                      <CheckTask id="s4-1" num={1} checked={!!doneTasks['s4-1']} onToggle={toggleTask}>
+                        In Apps Script, click <code className="font-mono text-xs text-text">Deploy → New deployment</code> → choose <strong>Web app</strong>.
+                      </CheckTask>
+                      <CheckTask id="s4-2" num={2} checked={!!doneTasks['s4-2']} onToggle={toggleTask}>
+                        Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then tap <strong>Deploy</strong>.
+                      </CheckTask>
+                      <CheckTask id="s4-3" num={3} checked={!!doneTasks['s4-3']} onToggle={toggleTask}>
+                        Copy the URL ending in <code className="font-mono text-xs text-income font-semibold">/exec</code> (not <code className="font-mono text-xs text-expense">/dev</code>).
+                      </CheckTask>
+                      <CheckTask id="s4-4" num={4} checked={!!doneTasks['s4-4']} onToggle={toggleTask}>
+                        Open <code className="font-mono text-xs text-text">Munshi → 2. Show connection info</code> in your sheet to copy your <strong>Access Token</strong>.
+                      </CheckTask>
                     </div>
+
+                    <CollapsibleNote title='Why "Who has access: Anyone"? Still 100% private ▾' icon="lock" tone="income">
+                      It simply allows your app to reach the URL without Google OAuth app review — every request without your private 256-bit Access Token is blocked immediately.
+                    </CollapsibleNote>
 
                     <StepFigure stepIndex={3} />
                   </>

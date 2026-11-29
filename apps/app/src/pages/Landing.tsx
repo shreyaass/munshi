@@ -1105,20 +1105,20 @@ export function Landing() {
 
               <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-text leading-[1.08] max-w-2xl xl:max-w-none">
                 Your money, kept <br className="hidden sm:inline" />
-                like a <span className="font-serif italic text-accent font-normal">ledger.</span>
+                in your <span className="font-serif italic text-accent font-normal">own sheet.</span>
               </h1>
 
               <p className="font-serif italic text-lg sm:text-xl text-accent font-medium leading-relaxed">
                 Built for privacy — Your ledger. Your data. Your rules.
               </p>
 
-              {/* Clear, concise summary without wall of bullets */}
-              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl">
-                Track income, expenses, budgets, and goals across all your accounts — add entries effortlessly from home widgets, payment screenshots, or voice, all stored inside your own Google Sheet.
+              {/* Concise 3-line summary */}
+              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-lg">
+                Munshi is an expense and goal tracker for all your accounts. Add entries by widget, screenshot or voice, all saved in your own Google Sheet.
               </p>
 
-              {/* Desktop Primary CTA (All 4 equal height on single line, plenty of room in col-span-7) */}
-              <div className="hidden xl:flex flex-col items-start gap-4 pt-2 max-w-full">
+              {/* Desktop Primary CTA + 2x2 Divided Feature Card */}
+              <div className="hidden xl:flex flex-col items-start gap-4 pt-1 w-full max-w-full">
                 <div className="flex flex-nowrap items-center gap-2">
                   <GetStartedCoinButton
                     onNavigate={() => navigate('/tour')}
@@ -1141,44 +1141,16 @@ export function Landing() {
                   />
                 </div>
 
-                <p className="text-xs text-muted pt-1.5">
-                  No sign-ups, no logins — just a quick 5-minute guided tour and you&apos;re ready to go.
+                <p className="text-xs text-muted pt-0.5">
+                  No sign-up. No login.{' '}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('guided-setup')}
+                    className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
+                  >
+                    Ready in 5 minutes.
+                  </button>
                 </p>
-              </div>
-
-              {/* 4 Privacy + Convenience Hero Tiles */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 pt-3 w-full max-w-xl sm:max-w-2xl xl:max-w-none">
-                <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-1.5 sm:gap-2 p-2.5 sm:p-0 rounded-2xl border border-line/60 bg-surface/50 backdrop-blur-sm sm:border-0 sm:bg-transparent">
-                  <Icon name="shield" size={18} className="text-accent shrink-0 sm:mt-0.5" />
-                  <div>
-                    <div className="text-text font-semibold text-[11px] sm:text-xs leading-tight whitespace-nowrap">100% Private</div>
-                    <p className="text-[10px] sm:text-[11px] text-muted leading-snug mt-0.5 whitespace-nowrap">Your Google Sheet</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-1.5 sm:gap-2 p-2.5 sm:p-0 rounded-2xl border border-line/60 bg-surface/50 backdrop-blur-sm sm:border-0 sm:bg-transparent">
-                  <Icon name="widgets" size={18} className="text-accent shrink-0 sm:mt-0.5" />
-                  <div>
-                    <div className="text-text font-semibold text-[11px] sm:text-xs leading-tight whitespace-nowrap">Home Widgets</div>
-                    <p className="text-[10px] sm:text-[11px] text-muted leading-snug mt-0.5 whitespace-nowrap">Quick entry &amp; goals</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-1.5 sm:gap-2 p-2.5 sm:p-0 rounded-2xl border border-line/60 bg-surface/50 backdrop-blur-sm sm:border-0 sm:bg-transparent">
-                  <Icon name="document_scanner" size={18} className="text-accent shrink-0 sm:mt-0.5" />
-                  <div>
-                    <div className="text-text font-semibold text-[11px] sm:text-xs leading-tight whitespace-nowrap">Share to Scan</div>
-                    <p className="text-[10px] sm:text-[11px] text-muted leading-snug mt-0.5 whitespace-nowrap">GPay &amp; UPI receipts</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-1.5 sm:gap-2 p-2.5 sm:p-0 rounded-2xl border border-line/60 bg-surface/50 backdrop-blur-sm sm:border-0 sm:bg-transparent">
-                  <Icon name="mic" size={18} className="text-accent shrink-0 sm:mt-0.5" />
-                  <div>
-                    <div className="text-text font-semibold text-[11px] sm:text-xs leading-tight whitespace-nowrap">Voice Entry</div>
-                    <p className="text-[10px] sm:text-[11px] text-muted leading-snug mt-0.5 whitespace-nowrap">Speak &amp; confirm</p>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -1370,8 +1342,15 @@ export function Landing() {
                   />
                 </div>
 
-                <p className="text-xs text-muted pt-1.5 text-center">
-                  No sign-ups, no logins — just a quick 5-minute guided tour and you&apos;re ready to go.
+                <p className="text-xs text-muted pt-0.5 text-center">
+                  No sign-up. No login.{' '}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('guided-setup')}
+                    className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
+                  >
+                    Ready in 5 minutes.
+                  </button>
                 </p>
               </div>
             </div>
@@ -1486,6 +1465,57 @@ export function Landing() {
               <span>Zero middleman servers</span>
             </figcaption>
           </figure>
+
+          {/* No App Download / iPhone? Try PWA Comparison Card */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="rounded-3xl border border-accent/40 bg-surface/80 backdrop-blur-md p-6 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
+                  WEB APP &amp; PWA · NO DOWNLOAD
+                </span>
+                <Icon name="install_mobile" size={18} className="text-accent" />
+              </div>
+              <h3 className="font-display text-xl font-medium text-text leading-snug">
+                Using an iPhone, Desktop, or don&apos;t want to install an app?
+              </h3>
+              <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                Install Munshi as a standalone <strong className="text-text font-medium">PWA</strong> straight from Safari (<em>Share → Add to Home Screen</em>) or Chrome/Edge (<em>Install App</em>) — runs full-screen offline without any App Store or APK download.
+              </p>
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
+                  Long-press icon shortcuts
+                </span>
+                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
+                  Share-to-scan UPI (Android)
+                </span>
+                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
+                  Works on iOS &amp; Desktop
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-line/80 bg-surface/75 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-income">
+                    ANDROID APK · HOME WIDGETS
+                  </span>
+                  <Icon name="widgets" size={18} className="text-income" />
+                </div>
+                <h3 className="font-display text-xl font-medium text-text leading-snug">
+                  Want Home-Screen Widgets &amp; Quick Overlay?
+                </h3>
+                <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                  Mobile browsers don&apos;t support OS home-screen widgets cleanly yet — grab our free Android APK if you want resizable <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, Quick Settings tile, and instant popup logging.
+                </p>
+              </div>
+              <div className="pt-1">
+                <DownloadApkButton
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 text-xs font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
         </section>
 
         <SectionDivider label="03 · PRIVACY BY DESIGN" />
@@ -1530,7 +1560,7 @@ export function Landing() {
         {/* =========================================================================
             SECTION 4 · SETUP PREVIEW (Original Munshi 5-Step Flow Figure + CTA)
             ========================================================================= */}
-        <section className="py-12 sm:py-16">
+        <section id="guided-setup" className="scroll-mt-8 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center rounded-3xl border border-line/80 bg-surface/65 backdrop-blur-md p-6 sm:p-10">
             <div className="lg:col-span-6 space-y-5">
               <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
