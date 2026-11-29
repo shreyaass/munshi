@@ -12,3 +12,4 @@ export * from './goals.js';
 export * from './receipt.js';
 export * from './voice.js';
 export * from './statement.js';
+export * from './autoCapture.js';

@@ -1,0 +1,186 @@
+package com.munshi.app;
+
+import android.Manifest;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import org.json.JSONArray;
+
+@CapacitorPlugin(
+    name = "AutoCapture",
+    permissions = {
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications")
+    }
+)
+public class AutoCapturePlugin extends Plugin {
+    public static final String EXTRA_OPEN_CATCHUP = "munshi_open_catchup";
+    public static final String EXTRA_FOCUS_ID = "munshi_focus_id";
+
+    private static AutoCapturePlugin activeInstance;
+    private static boolean pendingOpenCatchUp = false;
+    private static String pendingFocusId = "";
+
+    @Override
+    public void load() {
+        activeInstance = this;
+    }
+
+    public static void notifyChanged() {
+        if (activeInstance != null) {
+            activeInstance.notifyListeners("pendingCapturesChanged", new JSObject(), true);
+        }
+    }
+
+    public static void processIntent(Intent intent) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra(EXTRA_OPEN_CATCHUP, false)) {
+            pendingOpenCatchUp = true;
+            String fid = intent.getStringExtra(EXTRA_FOCUS_ID);
+            pendingFocusId = fid != null ? fid : "";
+            intent.removeExtra(EXTRA_OPEN_CATCHUP);
+            intent.removeExtra(EXTRA_FOCUS_ID);
+            if (activeInstance != null) {
+                JSObject payload = new JSObject();
+                payload.put("openCatchUp", true);
+                payload.put("focusId", pendingFocusId);
+                activeInstance.notifyListeners("openCatchUpRequested", payload, true);
+            }
+        }
+    }
+
+    public static boolean isNotificationListenerEnabled(Context ctx) {
+        String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
+        if (flat == null || flat.isEmpty()) return false;
+        ComponentName cn = new ComponentName(ctx, MunshiNotificationListener.class);
+        return flat.contains(cn.flattenToString()) || flat.contains(cn.flattenToShortString());
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        Context ctx = getContext();
+        JSONArray queue = MunshiAutoCaptureStore.getPendingCaptures(ctx);
+        JSObject out = new JSObject();
+        out.put("supported", true);
+        out.put("listenerEnabled", isNotificationListenerEnabled(ctx));
+        out.put("notificationsGranted", MunshiNotificationHelper.canPostNotifications(ctx));
+        out.put("enabled", MunshiAutoCaptureStore.isEnabled(ctx));
+        out.put("mode", MunshiAutoCaptureStore.getMode(ctx));
+        out.put("digestHour", MunshiAutoCaptureStore.getDigestHour(ctx));
+        out.put("digestMinute", MunshiAutoCaptureStore.getDigestMinute(ctx));
+        out.put("pendingCount", queue.length());
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void getPendingCaptures(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("items", MunshiAutoCaptureStore.getPendingCaptures(getContext()));
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void resolvePendingCapture(PluginCall call) {
+        String id = call.getString("id", "");
+        String action = call.getString("action", "discard");
+        if (id != null && !id.isEmpty()) {
+            MunshiAutoCaptureStore.discardCaptureById(getContext(), id);
+            MunshiNotificationHelper.cancelNotification(getContext(), id.hashCode());
+        }
+        JSObject out = new JSObject();
+        out.put("resolvedAction", action);
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void clearPendingCaptures(PluginCall call) {
+        JSONArray current = MunshiAutoCaptureStore.getPendingCaptures(getContext());
+        for (int i = 0; i < current.length(); i++) {
+            String id = current.optJSONObject(i) != null ? current.optJSONObject(i).optString("id", "") : "";
+            if (!id.isEmpty()) MunshiNotificationHelper.cancelNotification(getContext(), id.hashCode());
+        }
+        MunshiAutoCaptureStore.savePendingCaptures(getContext(), new JSONArray());
+        notifyChanged();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void consumeLaunchTarget(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("openCatchUp", pendingOpenCatchUp);
+        out.put("focusId", pendingFocusId);
+        pendingOpenCatchUp = false;
+        pendingFocusId = "";
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void setPreferences(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        String mode = call.getString("mode", MunshiAutoCaptureStore.MODE_LIVE_AND_DIGEST);
+        int hour = call.getInt("digestHour", 21);
+        int minute = call.getInt("digestMinute", 0);
+
+        MunshiAutoCaptureStore.setPreferences(getContext(), enabled, mode, hour, minute);
+        if (enabled) {
+            MunshiNotificationHelper.ensureChannels(getContext());
+            MunshiNotificationHelper.scheduleDailyDigest(getContext());
+        } else {
+            MunshiNotificationHelper.cancelDailyDigest(getContext());
+        }
+        getStatus(call);
+    }
+
+    @PluginMethod
+    public void openNotificationAccessSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open Notification Access settings.");
+        }
+    }
+
+    @PluginMethod
+    public void openAppInfoSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.fromParts("package", getContext().getPackageName(), null));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open App Info settings.");
+        }
+    }
+
+    @PluginMethod
+    public void requestPostNotificationsPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
+            JSObject out = new JSObject();
+            out.put("granted", MunshiNotificationHelper.canPostNotifications(getContext()));
+            call.resolve(out);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "onNotificationPermResult");
+    }
+
+    @PermissionCallback
+    private void onNotificationPermResult(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("granted", MunshiNotificationHelper.canPostNotifications(getContext()));
+        call.resolve(out);
+    }
+}

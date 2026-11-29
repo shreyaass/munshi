@@ -78,6 +78,22 @@
             </intent-filter>
         </service>
 
+        <!-- Opt-in Payment Notification Listener (UPI apps & SMS, 100% local on-device) -->
+        <service
+            android:name=".MunshiNotificationListener"
+            android:exported="true"
+            android:label="Munshi Auto-Detect Payments"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Notification Quick Confirm/Ignore Actions & 9 PM Daily Catch-Up Digest -->
+        <receiver
+            android:name=".MunshiAutoCaptureReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -93,6 +109,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Required on Android 11+ (API 30+) for in-overlay SpeechRecognizer & RecognizerIntent -->
     <queries>

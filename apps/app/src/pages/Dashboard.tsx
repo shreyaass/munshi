@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BellRing } from 'lucide-react';
 import {
   currentMonthKey,
   daysLeftInMonth,
@@ -32,6 +33,7 @@ import { EditMonthlyLimitModal } from '../components/EditMonthlyLimitModal';
 import { SegmentedLimitBar } from '../components/SegmentedLimitBar';
 import { MonthEndModal } from '../components/MonthEndModal';
 import { Icon } from '../components/Icon';
+import { openCatchUpDeck, useAutoCaptureQueue } from '../lib/autoCapture';
 
 /** Map a category name to a Material Symbols icon name */
 function categoryIcon(name: string): Parameters<typeof Icon>[0]['name'] {
@@ -246,6 +248,8 @@ export function Dashboard() {
       .slice(0, 6);
   }, [transactions]);
 
+  const { items: pendingCaptures } = useAutoCaptureQueue(accounts, categories, transactions);
+
   return (
     <div className="space-y-6 pb-10">
       {/* Desktop / Tablet Header (md+) */}
@@ -325,6 +329,40 @@ export function Dashboard() {
           <span className="truncate">Close month</span>
         </button>
       </div>
+
+      {/* Pending Auto-Detected Transactions Strip (opens Slack-style Catch-Up Deck) */}
+      {pendingCaptures.length > 0 && (
+        <button
+          type="button"
+          onClick={() => openCatchUpDeck(pendingCaptures[0]?.id)}
+          className="w-full rounded-[20px] border border-accent/50 bg-accent/10 px-4 py-3.5 flex items-center justify-between gap-3 text-left shadow-sm transition hover:bg-accent/15 active:scale-[0.995]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent font-mono text-sm font-bold tabular">
+              {pendingCaptures.length}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-text flex items-center gap-1.5">
+                <BellRing className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2.2} />
+                <span className="truncate">
+                  {pendingCaptures.length}{' '}
+                  {pendingCaptures.length === 1 ? 'detected entry' : 'detected entries'} to review
+                </span>
+              </p>
+              <p className="text-xs text-muted truncate mt-0.5">
+                {pendingCaptures
+                  .slice(0, 2)
+                  .map((p) => `${p.payee} ${formatPaise(p.amountPaise, locale, currency, { decimals: false })}`)
+                  .join(' · ')}
+                {pendingCaptures.length > 2 ? ` & ${pendingCaptures.length - 2} more` : ''}
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent">
+            Review
+          </span>
+        </button>
+      )}
 
       {/* Top 1: Prominent MONTHLY LIMIT Card (Positioned at the TOP as requested) */}
       <div

@@ -4,12 +4,14 @@ import { Capacitor } from '@capacitor/core';
 import { motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { AddModal } from './AddModal';
+import { CatchUpDeckModal } from './CatchUpDeckModal';
 import { Icon, type IconName } from './Icon';
 import { Logo, MunshiLoader } from './Logo';
 import { useConnectionState } from '../lib/connection';
 import { useSync } from '../lib/SyncProvider';
-import { setLocalMeta, useDirtyCount, useMetaValue, useSyncMeta, useTabRows } from '../lib/repo';
+import { setLocalMeta, useDirtyCount, useMetaValue, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
 import { ShareReceiver } from '../lib/receiptScanner';
+import { AutoCapture, OPEN_CATCHUP_EVENT, useAutoCaptureQueue } from '../lib/autoCapture';
 import { useWidgetSync } from '../lib/widgetBridge';
 import { sound } from '../lib/sound';
 import { useAppUpdate } from '../lib/updater';
@@ -183,11 +185,21 @@ export function Layout() {
   const onboarded = useMetaValue('onboarded', '');
   const { lastSync } = useSyncMeta();
   const accounts = useTabRows('Accounts');
+  const categories = useTabRows('Categories');
+  const transactions = useTransactions();
   const { hasUpdate } = useAppUpdate();
 
   const ready = accounts !== undefined && lastSync !== null;
   const noAccounts = (accounts?.length ?? 0) === 0;
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [catchUpOpen, setCatchUpOpen] = useState(false);
+  const [catchUpFocusId, setCatchUpFocusId] = useState<string>('');
+
+  const { items: pendingCaptures, refresh: refreshCaptures } = useAutoCaptureQueue(
+    accounts,
+    categories,
+    transactions,
+  );
 
   useWidgetSync(Boolean(conn));
 
@@ -237,6 +249,45 @@ export function Layout() {
       void sub?.remove();
     };
   }, [conn, location.pathname, navigate]);
+
+  // Listen for Catch-Up Deck open triggers (Dashboard strip, Android notification Edit, 9 PM digest)
+  useEffect(() => {
+    const onOpenEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ focusId?: string }>).detail;
+      setCatchUpFocusId(detail?.focusId ?? '');
+      refreshCaptures();
+      setCatchUpOpen(true);
+    };
+    window.addEventListener(OPEN_CATCHUP_EVENT, onOpenEvent);
+
+    let sub: { remove: () => Promise<void> } | null = null;
+    if (conn && Capacitor.isNativePlatform()) {
+      void AutoCapture.consumeLaunchTarget()
+        .then((res) => {
+          if (res?.openCatchUp) {
+            setCatchUpFocusId(res.focusId ?? '');
+            refreshCaptures();
+            setCatchUpOpen(true);
+          }
+        })
+        .catch(() => {});
+
+      void AutoCapture.addListener('openCatchUpRequested', (data) => {
+        setCatchUpFocusId(data?.focusId ?? '');
+        refreshCaptures();
+        setCatchUpOpen(true);
+      })
+        .then((handle) => {
+          sub = handle;
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener(OPEN_CATCHUP_EVENT, onOpenEvent);
+      void sub?.remove();
+    };
+  }, [conn, refreshCaptures]);
 
   if (!conn) return <Navigate to="/landing" replace />;
   if (ready && onboarded !== '1' && noAccounts) return <Navigate to="/welcome" replace />;
@@ -395,6 +446,13 @@ export function Layout() {
       </div>
 
       <AddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+      <CatchUpDeckModal
+        open={catchUpOpen}
+        onClose={() => setCatchUpOpen(false)}
+        items={pendingCaptures}
+        focusId={catchUpFocusId}
+        onQueueChanged={refreshCaptures}
+      />
     </div>
   );
 }

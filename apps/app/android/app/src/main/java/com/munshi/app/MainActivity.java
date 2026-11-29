@@ -9,8 +9,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ShareReceiverPlugin.class);
         registerPlugin(MunshiWidgetPlugin.class);
+        registerPlugin(AutoCapturePlugin.class);
         super.onCreate(savedInstanceState);
         ShareReceiverPlugin.processIntent(this, getIntent());
+        AutoCapturePlugin.processIntent(getIntent());
     }
 
     @Override
@@ -18,5 +20,6 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         ShareReceiverPlugin.processIntent(this, intent);
+        AutoCapturePlugin.processIntent(intent);
     }
 }

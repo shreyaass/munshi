@@ -52,14 +52,13 @@ Instead of fragile per-bank hardcoding (`if gpay ... else if ippb ...`), `packag
 
 ---
 
-## Phase 2 — Opt-in Hands-Free Android Capture (`NotificationListenerService` / SMS)
+## Phase 2 — Opt-in Hands-Free Android Capture (`NotificationListenerService` / SMS) (`Implemented`)
 
-**Goal:** Eliminate even the 2-tap screenshot share for Android APK users.
+**Goal:** Eliminate even the 2-tap screenshot share for Android APK users without interrupting active phone use.
 
-- Add an opt-in Android `NotificationListenerService` scoped strictly to payment apps (GPay, PhonePe, Paytm, BHIM) and SMS/Messages notifications.
-- Run the exact same `parsePaymentText()` from `@em/core` on incoming notification text locally on-device.
-- Queue parsed detections into a local **"Pending Review"** strip on `Dashboard` (or 1-tap notification action **Save / Discard**) so monthly limits update in real time without polluting the ledger with promotional alerts.
-- *(Note: Preferred over `READ_SMS` because `NotificationListenerService` catches UPI app alerts that never send SMS and avoids Google Play's `READ_SMS` policy restriction if ever published beyond sideloading.)*
+- Added opt-in Android `MunshiNotificationListener` scoped strictly to payment apps (GPay, PhonePe, Paytm, BHIM, CRED, banks) and SMS/Messages notifications (`POST_NOTIFICATIONS` + 2-step Android 13+ Restricted Settings guide in `Settings`).
+- Quiet instant Android notification with exact thumb-ergonomic action bar (**`Ignore`** left · **`Edit`** middle · **`Confirm ₹X`** right), smart UPI + SMS 5-minute/UTR merge, OTP/promo filtering (`@em/core` `autoCapture.ts`), and **9:00 PM Daily Check-In Digest** when pending items remain.
+- Built Slack-inspired **`CatchUpDeckModal`** (`N left`, `Undo`, inline editing, swipe + animated **`Discard`** / **`Confirm`** SVG buttons) triggered from notifications, the 9 PM digest, or the `Dashboard` **"Pending Review"** strip.
 
 ---
 
