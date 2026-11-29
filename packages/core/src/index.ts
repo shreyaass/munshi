@@ -11,3 +11,4 @@ export * from './quick.js';
 export * from './goals.js';
 export * from './receipt.js';
 export * from './voice.js';
+export * from './statement.js';

@@ -1,7 +1,15 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import {
+  AlertTriangle,
+  ClipboardPaste,
+  Loader2,
+  Mic,
+  ScanLine,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type { ParsedReceipt } from '@em/core';
-import { Icon } from './Icon';
 import { VoiceWaveBox } from './VoiceWaveBox';
 import {
   ShareReceiver,
@@ -54,6 +62,40 @@ export function ReceiptAssistBar({
   const voiceSupported = isVoiceCaptureAvailable();
   const isBusy = busyMode !== null;
 
+  async function processImageFile(file: File) {
+    setBusyMode('scan');
+    setError(null);
+    try {
+      const text = await recognizeReceiptImage(file);
+      await processText(text);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to read screenshot.');
+    } finally {
+      setBusyMode(null);
+    }
+  }
+
+  // Allow Desktop / Web users to paste a screenshot directly (Ctrl+V / Cmd+V)
+  useEffect(() => {
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (isBusy) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            void processImageFile(blob);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  });
+
   async function processText(raw: string) {
     const clean = raw.trim();
     if (!clean) {
@@ -76,16 +118,7 @@ export function ReceiptAssistBar({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setBusyMode('scan');
-    setError(null);
-    try {
-      const text = await recognizeReceiptImage(file);
-      await processText(text);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to read screenshot.');
-    } finally {
-      setBusyMode(null);
-    }
+    await processImageFile(file);
   }
 
   async function handlePasteSubmit() {
@@ -119,6 +152,11 @@ export function ReceiptAssistBar({
   }
 
   async function handleVoiceClick() {
+    if (!voiceSupported) {
+      setError('Voice dictation requires Chrome, Edge, Safari (HTTPS), or the Android app. You can still Scan or Paste anytime.');
+      return;
+    }
+
     if (busyMode === 'voice') {
       voiceAbortRef.current?.abort();
       return;
@@ -165,35 +203,37 @@ export function ReceiptAssistBar({
       />
 
       <div className="flex items-center gap-1.5 flex-wrap">
-        {voiceSupported && (
-          <button
-            type="button"
-            onClick={() => void handleVoiceClick()}
-            disabled={isBusy && busyMode !== 'voice'}
-            className={`inline-flex items-center gap-1.5 rounded-full border font-medium transition disabled:opacity-70 ${
-              busyMode === 'voice'
-                ? 'border-accent bg-accent/15 text-accent'
-                : 'border-line bg-raised text-text hover:border-accent/60 hover:text-accent'
-            } ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}
-          >
-            <Icon name="mic" size={compact ? 14 : 15} className="text-accent" />
-            <span>{busyMode === 'voice' ? 'Stop' : 'Speak'}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => void handleVoiceClick()}
+          disabled={isBusy && busyMode !== 'voice'}
+          title={voiceSupported ? 'Dictate entry with microphone' : 'Voice dictation requires Chrome, Edge, Safari (HTTPS), or Android app'}
+          className={`inline-flex items-center gap-1.5 rounded-full border font-medium transition disabled:opacity-70 ${
+            busyMode === 'voice'
+              ? 'border-accent bg-accent/15 text-accent'
+              : voiceSupported
+                ? 'border-line bg-raised text-text hover:border-accent/60 hover:text-accent'
+                : 'border-line bg-raised/60 text-muted hover:text-text'
+          } ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}
+        >
+          <Mic className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-accent`} strokeWidth={2} />
+          <span>{busyMode === 'voice' ? 'Stop' : 'Speak'}</span>
+        </button>
 
         <button
           type="button"
           onClick={() => void handleScanClick()}
           disabled={isBusy}
+          title="Upload or paste (Ctrl+V) a payment screenshot"
           className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-raised font-medium text-text hover:border-accent/60 hover:text-accent transition disabled:opacity-60 ${
             compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
           }`}
         >
-          <Icon
-            name={busyMode === 'scan' ? 'hourglass_top' : 'document_scanner'}
-            size={compact ? 14 : 15}
-            className="text-accent"
-          />
+          {busyMode === 'scan' ? (
+            <Loader2 className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-accent animate-spin`} strokeWidth={2} />
+          ) : (
+            <ScanLine className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-accent`} strokeWidth={2} />
+          )}
           <span>{busyMode === 'scan' ? 'Reading receipt…' : 'Scan screenshot'}</span>
         </button>
 
@@ -208,7 +248,7 @@ export function ReceiptAssistBar({
             compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
           }`}
         >
-          <Icon name="content_paste" size={compact ? 14 : 15} />
+          <ClipboardPaste className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} strokeWidth={2} />
           <span>Paste SMS</span>
         </button>
       </div>
@@ -256,8 +296,8 @@ export function ReceiptAssistBar({
       {error && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-expense/40 bg-expense/10 px-3 py-2 text-[11px] text-expense">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
-            <Icon name="close" size={14} />
+          <button type="button" onClick={() => setError(null)} aria-label="Dismiss error" className="shrink-0">
+            <X className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
         </div>
       )}
@@ -271,12 +311,14 @@ export function ReceiptAssistBar({
           }`}
         >
           <div className="space-y-0.5 min-w-0">
-            <p className="font-semibold flex items-center gap-1">
-              <Icon
-                name={scannedBanner.isDuplicate ? 'warning' : scannedBanner.source === 'voice' ? 'mic' : 'auto_awesome'}
-                size={14}
-                className={scannedBanner.isDuplicate ? 'text-expense' : 'text-accent'}
-              />
+            <p className="font-semibold flex items-center gap-1.5">
+              {scannedBanner.isDuplicate ? (
+                <AlertTriangle className="h-3.5 w-3.5 text-expense shrink-0" strokeWidth={2} />
+              ) : scannedBanner.source === 'voice' ? (
+                <Mic className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
+              )}
               <span className="truncate">
                 {scannedBanner.isDuplicate
                   ? `Possible duplicate (Ref ${scannedBanner.parsed.referenceId} already logged)`
@@ -298,7 +340,7 @@ export function ReceiptAssistBar({
             )}
           </div>
           <button type="button" onClick={onClearBanner} className="text-muted hover:text-text shrink-0" aria-label="Dismiss">
-            <Icon name="close" size={14} />
+            <X className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
         </div>
       )}

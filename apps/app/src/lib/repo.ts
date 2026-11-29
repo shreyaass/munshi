@@ -81,6 +81,35 @@ export async function addTransaction(input: NewTransactionInput): Promise<string
   return id;
 }
 
+export async function addTransactionsBatch(inputs: NewTransactionInput[]): Promise<number> {
+  if (inputs.length === 0) return 0;
+  const ts = nowISO();
+  const deviceId = getDeviceId();
+
+  const localRows = inputs.map((input) => {
+    const id = newId();
+    const row: Transaction = {
+      id,
+      date: input.date,
+      amount_paise: input.amountPaise,
+      category_id: input.categoryId,
+      account_id: input.accountId,
+      payee: input.payee ?? '',
+      notes: input.notes ?? '',
+      tags: '',
+      created_at: ts,
+      updated_at: ts,
+      device_id: deviceId,
+      deleted: false,
+    };
+    const tab: DataTab = input.direction === 'expense' ? 'Expenses' : 'Income';
+    return toLocalRow(tab, { ...row } as Row, true);
+  });
+
+  await db.rows.bulkPut(localRows);
+  return localRows.length;
+}
+
 export async function updateTransaction(
   tab: DataTab,
   id: string,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { FileSpreadsheet } from 'lucide-react';
 import { useConnectionState } from '../lib/connection';
 import { exportCsv, useSyncMeta } from '../lib/repo';
 import { useSync } from '../lib/SyncProvider';
@@ -8,6 +9,7 @@ import { useSound } from '../hooks/useSound';
 import { sound } from '../lib/sound';
 import { db } from '../lib/db';
 import { Icon, type IconName } from '../components/Icon';
+import { StatementImportSheet } from '../components/StatementImportSheet';
 import { useAppUpdate } from '../lib/updater';
 
 const THEMES: { value: ThemeMode; label: string; icon: IconName }[] = [
@@ -96,6 +98,7 @@ export function Settings() {
   const { lastSync, conflicts } = useSyncMeta();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const {
     currentVersion,
@@ -203,6 +206,14 @@ export function Settings() {
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Data</p>
             <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5 space-y-2">
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="w-full flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 py-2.5 text-xs font-semibold text-accent hover:bg-accent/15 transition"
+              >
+                <FileSpreadsheet className="h-4 w-4" strokeWidth={2} />
+                <span>Import bank statement (CSV / XLSX)</span>
+              </button>
               <button
                 type="button"
                 onClick={handleExport}
@@ -350,6 +361,15 @@ export function Settings() {
           </p>
         </div>
       </div>
+
+      <StatementImportSheet
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(count, accountName) => {
+          setMessage(`Imported ${count} ${count === 1 ? 'entry' : 'entries'} into ${accountName}`);
+          window.setTimeout(() => setMessage(null), 4000);
+        }}
+      />
     </div>
   );
 }

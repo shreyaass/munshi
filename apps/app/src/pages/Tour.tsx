@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ShieldCheck } from 'lucide-react';
 import { SheetClient, SheetError, syncOnce, type Connection } from '@em/core';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
@@ -714,11 +715,23 @@ export function Tour() {
                         Reload your Google Sheet tab and click <code className="font-mono text-xs text-text">Munshi → 1. Setup / repair sheet</code>.
                       </CheckTask>
                       <CheckTask id="s3-2" num={2} checked={!!doneTasks['s3-2']} onToggle={toggleTask}>
-                        Accept Google&apos;s prompt (<em>Advanced → Go to ... → Allow</em>) inside your own account.
+                        Accept Google&apos;s prompt (<em>Advanced → Go to … (unsafe) → Allow</em>) inside your own account.
                       </CheckTask>
                       <CheckTask id="s3-3" num={3} checked={!!doneTasks['s3-3']} onToggle={toggleTask}>
                         Wait for the toast — your 256-bit Access Token is now generated.
                       </CheckTask>
+                    </div>
+
+                    <div className="rounded-xl border border-income/35 bg-goal-ok-soft/45 px-3.5 py-3 flex items-start gap-2.5 text-xs">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-income mt-0.5" strokeWidth={2} />
+                      <div className="space-y-1">
+                        <p className="font-semibold text-text">
+                          Why does Google say &ldquo;This app isn&apos;t verified&rdquo;? It&apos;s safe to Allow.
+                        </p>
+                        <p className="text-muted leading-relaxed">
+                          Google shows this default warning on <strong>every personal Apps Script</strong> you paste yourself — there is no external server or developer accessing your account. Because of <code className="font-mono text-text">@OnlyCurrentDoc</code>, it can <strong>only access this single spreadsheet</strong> (nothing else in Drive or Gmail). Tap <strong>Advanced → Go to … → Allow</strong> once to finish setup.
+                        </p>
+                      </div>
                     </div>
 
                     <CollapsibleNote title="Note: You still need Step 4's /exec URL before connecting" icon="warning">

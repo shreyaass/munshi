@@ -2,6 +2,7 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { motion } from 'framer-motion';
+import { Plus } from 'lucide-react';
 import { AddModal } from './AddModal';
 import { Icon, type IconName } from './Icon';
 import { Logo, MunshiLoader } from './Logo';
@@ -257,10 +258,29 @@ export function Layout() {
         {/* Top: Logo & Navigation */}
         <div className="flex flex-col items-center lg:items-stretch py-6 px-2 lg:px-4">
           {/* Logo */}
-          <div className="mb-8 px-2 flex items-center justify-center lg:justify-start gap-2.5">
+          <div className="mb-6 px-2 flex items-center justify-center lg:justify-start gap-2.5">
             <Logo className="h-8 w-8 shrink-0" />
             <span className="hidden lg:inline font-display text-2xl font-medium text-text tracking-tight">Munshi</span>
           </div>
+
+          {/* Quick Entry CTA (opens AddModal with Manual, Mic, Scan & Paste) */}
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setQuickAddOpen(true);
+            }}
+            title="New entry (press n) — Type, Speak, or Scan"
+            className="mb-4 flex items-center justify-center lg:justify-between gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+          >
+            <span className="flex items-center gap-2">
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+              <span className="hidden lg:inline">New entry</span>
+            </span>
+            <kbd className="hidden lg:inline-flex items-center rounded bg-bg/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+              N
+            </kbd>
+          </button>
 
           {/* Navigation Links */}
           <nav className="flex flex-col gap-1.5 w-full">

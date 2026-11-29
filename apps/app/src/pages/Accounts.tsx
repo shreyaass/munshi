@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
 import { currentMonthKey, formatPaise, fromISODate, goalSavedAmount, parseToPaise, todayISO } from '@em/core';
 import { Icon, type IconName } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { CustomSelect } from '../components/CustomSelect';
 import { AccountForm, EMPTY_ACCOUNT, TYPE_META, type AccountDraft } from '../components/AccountForm';
+import { StatementImportSheet } from '../components/StatementImportSheet';
 import { accountBalances, balanceBreakdown, asBool, asNumber, asString } from '../lib/analytics';
 import {
   addAccount,
@@ -77,6 +79,7 @@ export function Accounts() {
 
   const [draft, setDraft] = useState<AccountDraft | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
@@ -175,6 +178,15 @@ export function Accounts() {
         <div className="flex items-center gap-3">
           <button
             type="button"
+            onClick={() => setImportOpen(true)}
+            disabled={accounts.length === 0}
+            className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-text transition hover:bg-raised active:scale-[0.99] disabled:opacity-40"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-accent" strokeWidth={2} />
+            <span>Import statement</span>
+          </button>
+          <button
+            type="button"
             onClick={() => openTransfer()}
             disabled={accounts.length < 2}
             className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-text transition hover:bg-raised active:scale-[0.99] disabled:opacity-40"
@@ -207,7 +219,16 @@ export function Accounts() {
               {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
             </span>
             {/* Mobile Actions (< md) */}
-            <div className="flex md:hidden gap-2">
+            <div className="flex md:hidden flex-wrap justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                disabled={accounts.length === 0}
+                className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-text active:bg-raised disabled:opacity-40"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+                <span>Import</span>
+              </button>
               <button
                 type="button"
                 onClick={() => openTransfer()}
@@ -553,6 +574,8 @@ export function Accounts() {
           </div>
         </div>
       </Sheet>
+
+      <StatementImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }
