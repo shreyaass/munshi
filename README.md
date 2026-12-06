@@ -4,9 +4,9 @@
 > Zero subscriptions · Zero server costs · 100% Data Ownership · Offline-First PWA & Android App.
 
 [![Download APK](https://img.shields.io/badge/Download%20APK-Android-brightgreen?style=for-the-badge&logo=android)](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk)
-[![Launch Web App](https://img.shields.io/badge/Launch%20App-Web%20%2F%20PWA-C8A45C?style=for-the-badge&logo=googlechrome)](https://shreyaass.github.io/munshi/)
-[![Explore Landing](https://img.shields.io/badge/Landing%20Page-Explore%20Munshi-161A21?style=for-the-badge)](https://shreyaass.github.io/munshi/#/landing)
-[![Watch Promo](https://img.shields.io/badge/Watch%20Promo-Interactive%203D-99732B?style=for-the-badge&logo=youtube)](https://shreyaass.github.io/munshi/promo/)
+[![Launch Web App](https://img.shields.io/badge/Launch%20App-Cloudflare%20PWA-C8A45C?style=for-the-badge&logo=cloudflare)](https://munshi.shreyaas.workers.dev/)
+[![Explore Landing](https://img.shields.io/badge/Landing%20Page-Explore%20Munshi-161A21?style=for-the-badge)](https://munshi.shreyaas.workers.dev/#/landing)
+[![Watch Promo](https://img.shields.io/badge/Watch%20Promo-Interactive%203D-99732B?style=for-the-badge&logo=youtube)](https://munshi.shreyaas.workers.dev/promo/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)](https://www.typescriptlang.org/)
@@ -21,16 +21,17 @@
 
 | Resource | Link | Description |
 |---|---|---|
-| **Android App** | [**Download Munshi APK (`munshi-app-debug.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) | Native Android APK with responsive home widgets (`4×3`, `4×2`, `2×2`), `<100ms` Quick-Add overlay, Share-to-Scan UPI OCR, live voice pitch waves, and offline IndexedDB cache. |
-| **Web App / PWA** | [**Launch Live Web App (shreyaass.github.io/munshi)**](https://shreyaass.github.io/munshi/) | Instant in Chrome, Safari, Edge. Installable PWA with icon shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, and `'n'` desktop shortcut. |
-| **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://shreyaass.github.io/munshi/#/landing) | Editorial showcase with phone preview, value cards, and setup triggers. |
-| **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://shreyaass.github.io/munshi/#/tour) | Walkthrough with direct GitHub template and script links. |
+| **Android App** | [**Download Munshi APK (`munshi-app-debug.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) | Native Android APK with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, and opt-in auto SMS/UPI payment detection + 9 PM Catch-Up Deck. |
+| **Web App / PWA (Cloudflare)** | [**Launch Live Web App (`munshi.shreyaas.workers.dev`)**](https://munshi.shreyaas.workers.dev/) | Primary PWA host for Chrome, Safari (iPhone *Add to Home Screen*), & Desktop (*Install App*). Full root-scope shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, `Ctrl+V` screenshot paste, CSV/XLSX/PDF statement import, and `'n'` quick-add hotkey. |
+| **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://munshi.shreyaas.workers.dev/#/landing) | Editorial showcase with interactive feature explorer, iPhone / Android / Desktop cards, and setup triggers. |
+| **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://munshi.shreyaas.workers.dev/#/tour) | Walkthrough with 1-click copy cards for all 3 script files, Google permission guide, and live connection check. |
+| **GitHub Pages Mirror** | [**shreyaass.github.io/munshi**](https://shreyaass.github.io/munshi/) | Automatic CI mirror updated alongside every release. |
 | **Excel Template** | [**Download `ExpenseManager-template.xlsx`**](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) | Optional pre-formatted spreadsheet template (or start blank at `sheets.new`). |
 | **Apps Script Backend** | [**View `sheet/AppsScript.gs`**](https://github.com/shreyaass/munshi/blob/main/sheet/AppsScript.gs) | Paste into `Code.gs` — runs privately inside your Google Sheet (`@OnlyCurrentDoc`). |
 | **Connection Dialog** | [**View `apps/script/ConnectionInfo.html`**](https://github.com/shreyaass/munshi/blob/main/apps/script/ConnectionInfo.html) | Required HTML file (`ConnectionInfo`) that displays your Access Token & `/exec` URL. |
 | **Script Manifest** | [**View `apps/script/appsscript.json`**](https://github.com/shreyaass/munshi/blob/main/apps/script/appsscript.json) | Restricts OAuth scope strictly to the single active spreadsheet (`spreadsheets.currentonly`). |
 | **Detailed Sheet Guide** | [**View `sheet/SETUP.md`**](https://github.com/shreyaass/munshi/blob/main/sheet/SETUP.md) | Step-by-step spreadsheet & troubleshooting reference. |
-| **Cinematic Promo** | [**Watch Interactive Promo Video**](https://shreyaass.github.io/munshi/promo/) | 26-second 3D promotional ad trailer running GSAP 3 and Web Audio engine. |
+| **Cinematic Promo** | [**Watch Interactive Promo Video**](https://munshi.shreyaas.workers.dev/promo/) | 26-second 3D promotional ad trailer running GSAP 3 and Web Audio engine. |
 | **Releases & Checksums** | [**All GitHub Releases**](https://github.com/shreyaass/munshi/releases/latest) | View changelogs, build artifacts, and release notes. |
 
 ---
@@ -39,9 +40,9 @@
 
 Watch Munshi's features in action through our 26-second interactive promotional motion experience built with GSAP 3 and Web Audio API:
 
-[![Watch Interactive Promo](https://img.shields.io/badge/Launch_Interactive_Promo-1080p_60fps-C8A45C?style=for-the-badge)](https://shreyaass.github.io/munshi/promo/)
+[![Watch Interactive Promo](https://img.shields.io/badge/Launch_Interactive_Promo-1080p_60fps-C8A45C?style=for-the-badge)](https://munshi.shreyaas.workers.dev/promo/)
 
-> **[Open Promo Video Player (shreyaass.github.io/munshi/promo/)](https://shreyaass.github.io/munshi/promo/)**  
+> **[Open Promo Video Player (`munshi.shreyaas.workers.dev/promo/`)](https://munshi.shreyaas.workers.dev/promo/)**  
 > *Live in browser · Space to pause / resume · R to restart.*
 
 ### Video Scenes:
@@ -64,9 +65,11 @@ Most expense tracker apps force you to store your private bank details, transact
 - **100% Private**: Nobody else ever sees your financial numbers — not even us. It talks directly to your private Google account.
 - **Works Offline**: Add expenses or transfer money anywhere, even on a plane. The app syncs seamlessly once you're back online.
 - **Home-Screen Widgets & Instant Pop-up**: Resize freely across **`4×3`** (with stacked, scrollable rising-water **Goals cards**), **`4×2`**, and **`2×2`** (circular threshold ring + `− / + / Mic / Scan` grid), plus a quick pop-up overlay synced with your Dark/Light theme.
-- **Share or Upload Payment Screenshots**: Hit **Share → Munshi** straight from **Google Pay, PhonePe, Paytm, BHIM, CRED, Amazon Pay**, or bank apps (or upload a screenshot inside Munshi) — reads amount, payee, reference ID, and account privately on your device.
-- **Record Entries by Speaking**: Tap the mic and speak naturally (*"Spent 120 on chai from Kotak"*). Munshi fills in the whole entry and shows a quick confirmation pop-up before saving.
-- **PWA Shortcuts & Global Quick Add**: Long-press the installed PWA icon for **Add expense**, **Add income**, **Scan receipt**, or **Voice entry**, or press `n` anywhere on Desktop.
+- **Auto-Detect Bank SMS & Payment Alerts (Android APK, Opt-in)**: Turn on **Auto-detect payments** in Settings to watch incoming UPI & bank SMS notifications strictly on-device (OTP & promo ads are automatically ignored, and duplicate GPay + SMS alerts merge into one). Confirm in 1 tap right from the notification (`Ignore · Edit · Confirm ₹X`), or review everything at once in the **Slack-style Catch-Up Deck** (`N left`, `Undo`, swipe or tap `Discard` / `Confirm`) with a calm **9:00 PM Daily Digest** reminder.
+- **Upload Bank Statements (CSV, Excel & Password-Locked PDF)**: In **Accounts → Import** or **Settings** on both Mobile (APK/PWA) and Desktop, upload bank `.csv`, `.xlsx`/`.xls`, or `.pdf` statements (including encrypted Indian bank PDFs unlocked locally on-device) with auto-column mapping, automatic duplicate detection, and 1-tap reconciliation.
+- **Share, Upload, or Paste Payment Screenshots & SMS**: Hit **Share → Munshi** straight from **Google Pay, PhonePe, Paytm, BHIM, CRED, Amazon Pay**, or bank apps (ML Kit on Android APK / Web Share Target on PWA), upload an image, press `Ctrl+V` / `Cmd+V` on Desktop Web to scan a clipboard screenshot, or use **Paste SMS** — extracts amount, payee, reference ID, and account privately on your device.
+- **Record Entries by Speaking (Android & Web)**: Tap **Speak** (inside Add, Quick entry, Home Widget, or Quick Settings tile) and speak naturally (*"Spent 120 on chai from Kotak"*). Live pitch-wave animation + instant pre-fill confirmation popup.
+- **PWA Shortcuts & Quick Entry Everywhere**: Install on **iPhone Safari** (*Add to Home Screen*), **Android Chrome**, or **Desktop** for standalone offline use, long-press shortcuts (**Add expense**, **Add income**, **Scan receipt**, **Voice entry**), sidebar **`+ New entry`**, or press `n` anywhere on Desktop.
 - **Bahi Reveal & Theme-Aware Loaders**: Custom animated terracotta & brass Kaala Bahi launch reveal, subtle haptic clicks, and a focused post-install Android welcome flowing straight into the guided tour.
 - **Fluid Saving Goals**: Visual animated water cards show exactly how close you are to buying that new phone, laptop, or dream vacation.
 - **Monthly Spending Guardrails**: Color-shifting daily-safe pacing bar (`Emerald → Amber → Crimson`) keeps you disciplined before you overspend.
@@ -77,7 +80,7 @@ Most expense tracker apps force you to store your private bank details, transact
 
 ## 5-Minute Setup Guide
 
-Connecting your private Google Sheet takes just a few minutes (or follow the [5-Step Guided Tour](https://shreyaass.github.io/munshi/#/tour) with 1-click copy buttons):
+Connecting your private Google Sheet takes just a few minutes (or follow the [5-Step Guided Tour](https://munshi.shreyaas.workers.dev/#/tour) with 1-click copy buttons):
 
 1. **Get & Convert the Official Sheet Template**:
    - Download [`ExpenseManager-template.xlsx`](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) and upload it to Google Drive.
@@ -99,7 +102,7 @@ Connecting your private Google Sheet takes just a few minutes (or follow the [5-
 5. **Copy Token & Connect**:
    - Back in your Google Sheet, click **Munshi → 2. Show connection info**.
    - *(Tip)* Paste & **Save** your `/exec` Web App URL inside that dialog so you always have both values together, then copy your **Access Token**.
-   - Open [Munshi Web App](https://shreyaass.github.io/munshi/) or the [Android APK](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) and paste both values into **Connect**. Done!
+   - Open [Munshi Web App](https://munshi.shreyaas.workers.dev/) or the [Android APK](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) and paste both values into **Connect**. Done!
 
 ---
 
@@ -196,7 +199,7 @@ Any commit pushed to `main` automatically runs `.github/workflows/build-apk.yml`
 1. Builds the production bundle and syncs Capacitor Android assets.
 2. Compiles `munshi-app-debug.apk` using Gradle.
 3. Automatically publishes the APK as a direct download on the **[Latest GitHub Release](https://github.com/shreyaass/munshi/releases/latest)**.
-4. Deploys the interactive 3D promo to **[GitHub Pages](https://shreyaass.github.io/munshi/)**.
+4. Deploys the interactive web app & promo to **[GitHub Pages](https://shreyaass.github.io/munshi/)** (and Cloudflare Workers deploys to **[munshi.shreyaas.workers.dev](https://munshi.shreyaas.workers.dev/)**).
 
 ---
 
