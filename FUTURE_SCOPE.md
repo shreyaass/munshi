@@ -64,6 +64,7 @@ Instead of fragile per-bank hardcoding (`if gpay ... else if ippb ...`), `packag
 
 ## Phase 3 — Month-End Bank Statement Import (Reconciliation) (`Implemented`)
 
-- Client-side **CSV / XLSX Statement Importer** (`StatementImportSheet.tsx` + `statementReader.ts` + `@em/core` `statement.ts`) available on **both Mobile App (Android APK / PWA) and Web/Desktop** (`Accounts` / `Settings`), adhering strictly to Munshi's Light + Dark theme tokens, approved fonts (`Fraunces`, `Inter`, `IBM Plex Mono`), and theme-matched SVG icons.
-- Mobile-friendly file picker (`<input type="file" accept=".csv,.xlsx,.xls">` / Android WebView compatible) + responsive card-based preview and review layout so mobile users can upload statements directly from their phone just as easily as desktop users.
+- Client-side **CSV / XLSX / PDF Statement Importer** (`StatementImportSheet.tsx` + `statementReader.ts` + `@em/core` `statement.ts` & `pdfTable.ts`) available on **both Mobile App (Android APK / PWA) and Web/Desktop** (`Accounts` / `Settings`), adhering strictly to Munshi's Light + Dark theme tokens, approved fonts (`Fraunces`, `Inter`, `IBM Plex Mono`), and theme-matched SVG icons.
+- Strict client-side file-size, magic-byte, and binary validation + native coordinate table reconstruction & password unlock prompt for password-protected Indian bank PDFs (`pdfjs-dist`, 100% offline).
+- Mobile-friendly file picker (`<input type="file">`) + responsive card-based preview and review layout so mobile users can upload statements directly from their phone just as easily as desktop users.
 - Interactive column mapper (`Date`, `Narration`, `Debit`, `Credit`) + automatic duplicate check against existing rows (`same date + exact amount`) so users can reconcile cash/card gaps missed during the week.

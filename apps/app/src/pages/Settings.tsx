@@ -469,7 +469,7 @@ export function Settings() {
                 className="w-full flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 py-2.5 text-xs font-semibold text-accent hover:bg-accent/15 transition"
               >
                 <FileSpreadsheet className="h-4 w-4" strokeWidth={2} />
-                <span>Import bank statement (CSV / XLSX)</span>
+                <span>Import bank statement (CSV / XLSX / PDF)</span>
               </button>
               <button
                 type="button"

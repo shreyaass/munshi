@@ -656,9 +656,114 @@ function WhatWeOfferButton({
   );
 }
 
-function DownloadApkButton({ className }: { className: string }) {
+function DownloadApkButton({
+  className,
+  onClick,
+  label = 'Download APK',
+}: {
+  className: string;
+  onClick?: () => void;
+  label?: string;
+}) {
   const { animCount, pending, replay, trigger } = useDelayedButtonAction(480);
   const apkUrl = 'https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk';
+
+  const iconSvg = (
+    <motion.svg
+      key={animCount}
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      className="text-accent shrink-0"
+      animate={{
+        y: pending ? [0, -6, 0] : 0,
+        scale: pending ? [1, 1.32, 1] : [0.92, 1.08, 1],
+      }}
+      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      aria-hidden="true"
+    >
+      {/* Android Droid Head Silhouette matching Munshi Brass/Copper Theme */}
+      <motion.path
+        d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        initial={{ pathLength: 0, opacity: 0.3 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+      />
+      <motion.path
+        d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z"
+        fill="currentColor"
+        fillOpacity="0.16"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0.2, opacity: 0.4 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.44, ease: 'easeOut' }}
+      />
+      <motion.circle
+        cx="9.2"
+        cy="12.4"
+        r="1.1"
+        fill="currentColor"
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
+      />
+      <motion.circle
+        cx="14.8"
+        cy="12.4"
+        r="1.1"
+        fill="currentColor"
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
+      />
+    </motion.svg>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onMouseEnter={replay}
+        onClick={() => trigger(onClick)}
+        className={className}
+      >
+        <span>{label}</span>
+        <motion.svg
+          key={animCount}
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          className="text-accent shrink-0"
+          animate={{ y: pending ? [0, 3, 0] : 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          aria-hidden="true"
+        >
+          <motion.path
+            d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            animate={{ y: pending ? [0, 2, 0] : [0, 1.5, 0] }}
+            transition={{ duration: 0.48 }}
+          />
+          <path
+            d="M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </motion.svg>
+      </button>
+    );
+  }
 
   return (
     <a
@@ -675,61 +780,8 @@ function DownloadApkButton({ className }: { className: string }) {
       }}
       className={className}
     >
-      <span>Download APK</span>
-      <motion.svg
-        key={animCount}
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="text-accent shrink-0"
-        animate={{
-          y: pending ? [0, -6, 0] : 0,
-          scale: pending ? [1, 1.32, 1] : [0.92, 1.08, 1],
-        }}
-        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-        aria-hidden="true"
-      >
-        {/* Android Droid Head Silhouette matching Munshi Brass/Copper Theme */}
-        <motion.path
-          d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0.3 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-        />
-        <motion.path
-          d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z"
-          fill="currentColor"
-          fillOpacity="0.16"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          initial={{ pathLength: 0.2, opacity: 0.4 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 0.44, ease: 'easeOut' }}
-        />
-        <motion.circle
-          cx="9.2"
-          cy="12.4"
-          r="1.1"
-          fill="currentColor"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
-        />
-        <motion.circle
-          cx="14.8"
-          cy="12.4"
-          r="1.1"
-          fill="currentColor"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.2, delay: 0.28, ease: 'backOut' }}
-        />
-      </motion.svg>
+      <span>{label}</span>
+      {iconSvg}
     </a>
   );
 }
@@ -1137,6 +1189,8 @@ export function Landing() {
                   />
 
                   <DownloadApkButton
+                    label="Download App"
+                    onClick={() => scrollToSection('platforms')}
                     className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
                   />
                 </div>
@@ -1328,6 +1382,8 @@ export function Landing() {
                   />
 
                   <DownloadApkButton
+                    label="Download App"
+                    onClick={() => scrollToSection('platforms')}
                     className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-accent/18 transition-all cursor-pointer"
                   />
 
@@ -1466,53 +1522,106 @@ export function Landing() {
             </figcaption>
           </figure>
 
-          {/* No App Download / iPhone? Try PWA Comparison Card */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="rounded-3xl border border-accent/40 bg-surface/80 backdrop-blur-md p-6 space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
-                  WEB APP &amp; PWA · NO DOWNLOAD
-                </span>
-                <Icon name="install_mobile" size={18} className="text-accent" />
+          {/* 3-Box Platform Picker: iPhone · Android · Desktop & Web */}
+          <div id="platforms" className="scroll-mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Box 1: iPhone / iOS PWA */}
+            <div className="rounded-3xl border border-accent/35 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
+                    IPHONE · PWA WEB APP
+                  </span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
+                    {/* Apple Logo SVG */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+                    </svg>
+                  </span>
+                </div>
+                <h3 className="font-display text-xl font-medium text-text leading-snug">
+                  Add to Home Screen on iPhone
+                </h3>
+                <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                  No App Store needed — open Munshi in Safari, tap <strong className="text-text font-medium">Share → Add to Home Screen</strong>, and run full-screen offline as a PWA.
+                </p>
               </div>
-              <h3 className="font-display text-xl font-medium text-text leading-snug">
-                Using an iPhone, Desktop, or don&apos;t want to install an app?
-              </h3>
-              <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                Install Munshi as a standalone <strong className="text-text font-medium">PWA</strong> straight from Safari (<em>Share → Add to Home Screen</em>) or Chrome/Edge (<em>Install App</em>) — runs full-screen offline without any App Store or APK download.
-              </p>
-              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
-                  Long-press icon shortcuts
-                </span>
-                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
-                  Share-to-scan UPI (Android)
-                </span>
-                <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-text">
-                  Works on iOS &amp; Desktop
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                <GetStartedCoinButton
+                  label="Get started"
+                  onNavigate={() => navigate('/tour')}
+                  coinSize={16}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
+                />
+                <span className="font-mono text-[10px] text-muted">
+                  Safari · PDF / CSV
                 </span>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-line/80 bg-surface/75 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
+            {/* Box 2: Android APK + PWA */}
+            <div className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-income">
-                    ANDROID APK · HOME WIDGETS
+                    ANDROID · APK &amp; WIDGETS
                   </span>
-                  <Icon name="widgets" size={18} className="text-income" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-income">
+                    {/* Android Droid SVG */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                      <path d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                      <circle cx="9.2" cy="12.4" r="1.1" fill="currentColor" />
+                      <circle cx="14.8" cy="12.4" r="1.1" fill="currentColor" />
+                    </svg>
+                  </span>
                 </div>
                 <h3 className="font-display text-xl font-medium text-text leading-snug">
-                  Want Home-Screen Widgets &amp; Quick Overlay?
+                  Home Widgets &amp; Auto SMS Capture
                 </h3>
                 <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  Mobile browsers don&apos;t support OS home-screen widgets cleanly yet — grab our free Android APK if you want resizable <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, Quick Settings tile, and instant popup logging.
+                  Grab the free Android APK for <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, auto payment/SMS alerts, and Share-to-Scan—or install the Chrome PWA.
                 </p>
               </div>
               <div className="pt-1">
                 <DownloadApkButton
+                  label="Download APK"
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 text-xs font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
                 />
+              </div>
+            </div>
+
+            {/* Box 3: Desktop & Web App */}
+            <div className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
+                    DESKTOP &amp; WEB · PWA
+                  </span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
+                    {/* Desktop Monitor SVG */}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="12" rx="2" fill="currentColor" fillOpacity="0.14" />
+                      <path d="M8 20h8M12 16v4" />
+                    </svg>
+                  </span>
+                </div>
+                <h3 className="font-display text-xl font-medium text-text leading-snug">
+                  Use in browser or install on Desktop
+                </h3>
+                <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                  Open straight in Chrome, Edge, or any browser—or click <strong className="text-text font-medium">Install App</strong> in the address bar for a fast standalone desktop window.
+                </p>
+              </div>
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                <GetStartedCoinButton
+                  label="Get started"
+                  onNavigate={() => navigate('/tour')}
+                  coinSize={16}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
+                />
+                <span className="font-mono text-[10px] text-muted">
+                  Mac · Win · Linux
+                </span>
               </div>
             </div>
           </div>

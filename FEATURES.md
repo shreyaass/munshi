@@ -32,3 +32,9 @@ Share any transaction confirmation screenshot directly from GPay, PhonePe, Paytm
 
 ## 09 | Log entries by speaking | icon:mic | anim:voice
 Simply say what you spent (like "Spent 180 on filter coffee from HDFC") and Munshi prepares the complete pre-filled entry in a quick confirmation popup.
+
+## 10 | Upload bank statements | icon:upload_file | anim:history
+Upload your CSV, Excel, or PDF bank statement from your phone or computer to review missed transactions, skip duplicates, and log them in one go.
+
+## 11 | Auto-read bank SMS & alerts | icon:notifications_active | anim:scan
+On Android, Munshi can watch payment and bank SMS notifications locally on your phone and queue them for 1-tap confirmation or a calm 9 PM catch-up.
