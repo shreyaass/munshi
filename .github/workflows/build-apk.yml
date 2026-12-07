@@ -47,19 +47,47 @@ jobs:
         run: chmod +x gradlew
         working-directory: apps/app/android
 
-      - name: Build Debug APK with Gradle
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Decode Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 secret is missing" >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/munshi-release.jks
+
+      - name: Build Signed Release APK with Gradle
+        env:
+          MUNSHI_KEYSTORE_FILE: /tmp/munshi-release.jks
+          MUNSHI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MUNSHI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MUNSHI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
         working-directory: apps/app/android
+
+      - name: Verify APK Signature & Print Checksum
+        run: |
+          APK_PATH="apps/app/android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          fi
+          sha256sum "$APK_PATH"
+
+      - name: Clean up Release Keystore
+        if: always()
+        run: rm -f /tmp/munshi-release.jks
 
       - name: Prepare APK artifact
         run: |
-          cp apps/app/android/app/build/outputs/apk/debug/app-debug.apk munshi-app-debug.apk
+          cp apps/app/android/app/build/outputs/apk/release/app-release.apk munshi-app-release.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: munshi-app-debug
-          path: munshi-app-debug.apk
+          name: munshi-app-release
+          path: munshi-app-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -68,10 +96,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.1.0 munshi-app-debug.apk --clobber || \
-          gh release create v1.1.0 munshi-app-debug.apk \
+          gh release upload v1.1.0 munshi-app-release.apk --clobber || \
+          gh release create v1.1.0 munshi-app-release.apk \
             --title "Munshi Android App v1.1.0" \
-            --notes "Munshi v1.1.0 with Landing Page, 5-Step Guided Tour, Sound System, Borderless Brand Assets, and In-App Auto-Updates." \
+            --notes "Munshi v1.1.0 signed release APK with Auto-Detect SMS/UPI notifications, 9 PM Catch-Up Deck, Bank Statement CSV/XLSX/PDF import, Home Widgets, Share-to-Scan, Voice, and In-App Auto-Updates." \
             --latest
 
   build-site:

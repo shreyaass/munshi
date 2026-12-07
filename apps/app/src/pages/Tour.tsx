@@ -1,9 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  FileText,
+  Info,
+  Lock,
+  Monitor,
+  Moon,
+  RotateCcw,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import { SheetClient, SheetError, syncOnce, type Connection } from '@em/core';
-import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { db } from '../lib/db';
 import { getDeviceId, loadConnection, useConnectionState } from '../lib/connection';
@@ -66,6 +83,28 @@ const SCRIPT_FILES: ScriptFileSpec[] = [
 const EXEC_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/;
 const DEV_MOCK_RE = /^http:\/\/(?:localhost|127\.0\.0\.1):\d+\/__mock\/?$/;
 
+function copyTextFallback(text: string): boolean {
+  if (typeof document === 'undefined') return false;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  } finally {
+    document.body.removeChild(ta);
+  }
+  return ok;
+}
+
 function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -74,10 +113,20 @@ function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
   async function handleCopy() {
     sound.play('click');
     try {
-      await navigator.clipboard.writeText(file.content);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(file.content);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+        return;
+      }
+    } catch {
+      // Fallback for Android WebView / strict clipboard contexts
+    }
+
+    if (copyTextFallback(file.content)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       setExpanded(true);
     }
   }
@@ -87,7 +136,7 @@ function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
       <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Icon name="description" size={16} className="text-accent shrink-0" />
+            <FileText className="h-4 w-4 text-accent shrink-0" strokeWidth={2} />
             <span className="font-mono text-sm font-semibold text-text">{file.filename}</span>
             <span className="font-mono text-[10px] text-muted bg-surface px-2 py-0.5 rounded-full border border-line">
               {lineCount} lines
@@ -103,7 +152,7 @@ function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
             copied ? 'bg-income text-white' : 'bg-accent text-on-accent hover:brightness-105'
           }`}
         >
-          <Icon name={copied ? 'check' : 'content_copy'} size={14} />
+          {copied ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={2} />}
           <span>{copied ? 'Copied' : `Copy ${lineCount} lines`}</span>
         </button>
       </div>
@@ -117,7 +166,7 @@ function CopyCodeCard({ file }: { file: ScriptFileSpec }) {
           }}
           className="inline-flex items-center gap-1 text-muted hover:text-text transition-colors cursor-pointer"
         >
-          <Icon name={expanded ? 'expand_less' : 'expand_more'} size={15} />
+          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           <span>{expanded ? 'Hide file' : 'Inspect file'}</span>
         </button>
 
@@ -174,7 +223,7 @@ function CheckTask({
             : 'border-accent/60 bg-accent/10 text-accent'
         }`}
       >
-        {checked ? <Icon name="check" size={12} className="stroke-[3]" /> : num}
+        {checked ? <Check className="h-3 w-3 stroke-[3]" /> : num}
       </span>
       <span className={`text-xs sm:text-sm leading-relaxed ${checked ? 'line-through decoration-muted/60' : ''}`}>
         {children}
@@ -196,6 +245,8 @@ function CollapsibleNote({
 }) {
   const [open, setOpen] = useState(false);
 
+  const NoteIcon = icon === 'warning' ? AlertTriangle : icon === 'lock' ? Lock : Info;
+
   return (
     <div
       className={`rounded-xl border transition-colors ${
@@ -211,13 +262,11 @@ function CollapsibleNote({
         className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold cursor-pointer"
       >
         <span className={`inline-flex items-center gap-1.5 ${tone === 'income' ? 'text-income' : 'text-accent'}`}>
-          <Icon name={icon} size={15} />
+          <NoteIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
           <span>{title}</span>
         </span>
-        <Icon
-          name="expand_more"
-          size={16}
-          className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        <ChevronDown
+          className={`h-4 w-4 text-muted transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -285,7 +334,7 @@ function StepFigure({ stepIndex }: { stepIndex: number }) {
         <div className="flex items-center justify-between text-[11px] font-mono text-muted">
           <span>Sheet Menu &amp; Drive Permission Scope</span>
           <span className="text-income inline-flex items-center gap-1">
-            <Icon name="lock" size={12} /> Single Sheet Only
+            <Lock className="h-3 w-3" strokeWidth={2.2} /> Single Sheet Only
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
@@ -296,7 +345,7 @@ function StepFigure({ stepIndex }: { stepIndex: number }) {
           </div>
           <div className="rounded-xl border border-income/30 bg-income/5 p-3 space-y-1 text-[11px] font-sans">
             <div className="font-semibold text-income flex items-center gap-1.5">
-              <Icon name="verified_user" size={14} />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
               <span>@OnlyCurrentDoc</span>
             </div>
             <p className="text-muted leading-relaxed">
@@ -330,15 +379,30 @@ function StepFigure({ stepIndex }: { stepIndex: number }) {
   }
 
   return (
-    <figure className="rounded-2xl border border-line bg-bg/70 p-4 space-y-2 text-left">
-      <div className="flex items-center justify-between text-[11px] font-mono text-muted">
-        <span>One sheet across all your devices</span>
-        <Icon name="devices" size={15} className="text-accent" />
+    <figure className="rounded-2xl border border-line bg-bg/70 p-4 space-y-3 text-left">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted">
+        <span className="text-income font-semibold">ONCE CONNECTED · LOG IN 1 TAP OR AUTOMATICALLY</span>
+        <Monitor className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
       </div>
-      <p className="text-xs text-muted leading-relaxed">
-        Use the same <code className="font-mono text-[11px] text-text">/exec</code> Web App URL and Access Token on your{' '}
-        <strong className="text-text">Android APK</strong>, <strong className="text-text">Phone PWA</strong>, and{' '}
-        <strong className="text-text">Desktop Browser</strong> so every device shares one live ledger.
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-line bg-surface p-3 space-y-1">
+          <div className="text-xs font-semibold text-income">Android APK Extras</div>
+          <p className="text-[11px] text-muted leading-relaxed">
+            Turn on <strong className="text-text">Settings → Auto-Detect</strong> for local UPI/SMS notifications + 9 PM Catch-Up Deck, Home Widgets &amp; Share-to-Scan.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface p-3 space-y-1">
+          <div className="text-xs font-semibold text-accent">Any Device Import</div>
+          <p className="text-[11px] text-muted leading-relaxed">
+            Upload <strong className="text-text">CSV, Excel, or Password PDF</strong> bank statements, paste screenshots with <code className="font-mono text-text">Ctrl+V</code>, or log by speaking.
+          </p>
+        </div>
+      </div>
+
+      <p className="text-[11px] text-muted leading-relaxed border-t border-line/50 pt-2">
+        Use the same <code className="font-mono text-text">/exec</code> Web App URL &amp; Access Token on your <strong className="text-text">Android APK</strong>, <strong className="text-text">iPhone PWA</strong>, and <strong className="text-text">Desktop Browser</strong> so every device shares one live ledger.
       </p>
     </figure>
   );
@@ -528,7 +592,7 @@ export function Tour() {
                           : 'border border-line text-muted group-hover:border-muted'
                     }`}
                   >
-                    {isPast ? <Icon name="check" size={14} className="stroke-[3]" /> : s.stepNum}
+                    {isPast ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : s.stepNum}
                   </span>
 
                   <span
@@ -605,9 +669,13 @@ export function Tour() {
               type="button"
               onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
               aria-label="Toggle theme"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface/70 text-text hover:bg-raised transition-colors cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface/70 text-accent hover:bg-raised transition-colors cursor-pointer"
             >
-              <Icon name={resolved === 'dark' ? 'light_mode' : 'dark_mode'} size={16} className="text-accent" />
+              {resolved === 'dark' ? (
+                <Sun className="h-4 w-4" strokeWidth={2} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={2} />
+              )}
             </button>
 
             {!isLast && (
@@ -674,13 +742,20 @@ export function Tour() {
                         href="https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx"
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => {
+                        onClick={(e) => {
                           sound.play('click');
                           setDoneTasks((p) => ({ ...p, 's1-1': true }));
+                          if (Capacitor.isNativePlatform()) {
+                            e.preventDefault();
+                            window.open(
+                              'https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx',
+                              '_system',
+                            );
+                          }
                         }}
                         className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-xs sm:text-sm font-semibold text-on-accent shadow-sm hover:brightness-105 transition-all"
                       >
-                        <Icon name="download" size={17} />
+                        <Download className="h-4 w-4 shrink-0" strokeWidth={2} />
                         <span>Download Template (.xlsx)</span>
                       </a>
                       <span className="font-mono text-[10.5px] text-muted">Tap steps above as you finish</span>
@@ -809,7 +884,7 @@ export function Tour() {
 
                       {error && (
                         <div className="flex gap-2 rounded-xl border border-expense/40 bg-expense/10 px-3.5 py-3 text-xs sm:text-sm text-expense">
-                          <Icon name="info" size={18} className="shrink-0 mt-0.5" />
+                          <Info className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={2} />
                           <span>{error}</span>
                         </div>
                       )}
@@ -831,7 +906,7 @@ export function Tour() {
                         className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-semibold text-on-accent shadow-md hover:brightness-105 disabled:opacity-60 transition-all cursor-pointer"
                       >
                         <span>{busy ? 'Testing connection…' : 'Connect & open Munshi'}</span>
-                        <Icon name="arrow_forward" size={16} />
+                        <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} />
                       </button>
                     </form>
 
@@ -848,7 +923,7 @@ export function Tour() {
                     onClick={handleBack}
                     className="inline-flex items-center gap-2 rounded-xl border border-line bg-raised/60 px-6 py-3 text-xs md:text-sm font-semibold text-text hover:bg-line transition-all cursor-pointer"
                   >
-                    <Icon name="arrow_back" size={15} />
+                    <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
                     <span>Back</span>
                   </button>
                 ) : (
@@ -862,7 +937,7 @@ export function Tour() {
                     className="inline-flex items-center gap-2 rounded-xl bg-accent px-8 py-3.5 text-xs md:text-sm font-semibold text-on-accent shadow-md hover:brightness-105 transition-all cursor-pointer"
                   >
                     <span>Next</span>
-                    <Icon name="arrow_forward" size={15} />
+                    <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} />
                   </button>
                 ) : (
                   <button
@@ -873,7 +948,7 @@ export function Tour() {
                     }}
                     className="inline-flex items-center gap-1.5 font-mono text-xs text-muted hover:text-accent transition-colors cursor-pointer"
                   >
-                    <Icon name="replay" size={14} />
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                     <span>Start setup from Step 1</span>
                   </button>
                 )}

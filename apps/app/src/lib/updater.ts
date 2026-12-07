@@ -49,12 +49,13 @@ export async function fetchLatestRelease(): Promise<UpdateInfo | null> {
     const data = await res.json();
     const tagName = data.tag_name || '';
     const apkAsset = Array.isArray(data.assets)
-      ? data.assets.find((a: { name: string }) => a.name.endsWith('.apk'))
+      ? data.assets.find((a: { name: string }) => a.name === 'munshi-app-release.apk') ||
+        data.assets.find((a: { name: string }) => a.name.endsWith('.apk'))
       : null;
 
     const apkUrl =
       apkAsset?.browser_download_url ||
-      `https://github.com/${GITHUB_REPO}/releases/latest/download/munshi-app-debug.apk`;
+      `https://github.com/${GITHUB_REPO}/releases/latest/download/munshi-app-release.apk`;
 
     const isNewer = isNewerVersion(tagName, CURRENT_APP_VERSION);
 
@@ -96,7 +97,7 @@ export async function installApk(apkUrl: string): Promise<void> {
     // Web / PWA browser environment: trigger direct APK file download
     const link = document.createElement('a');
     link.href = apkUrl;
-    link.download = 'munshi-app-debug.apk';
+    link.download = 'munshi-app-release.apk';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
@@ -142,7 +143,7 @@ export function useAppUpdate() {
   const triggerInstall = useCallback(async () => {
     const targetUrl =
       updateInfo?.apkUrl ||
-      `https://github.com/${GITHUB_REPO}/releases/latest/download/munshi-app-debug.apk`;
+      `https://github.com/${GITHUB_REPO}/releases/latest/download/munshi-app-release.apk`;
 
     setInstalling(true);
     setError(null);

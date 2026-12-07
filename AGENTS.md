@@ -14,7 +14,7 @@
 - If the user asks to update features only via `FEATURES.md`, stage and push **only `FEATURES.md`** (alongside any explicit request) without uploading unrelated code files.
 - Before pushing any change to `main`, run:
   `npm run typecheck && npm test && npm run build`
-- Pushing to `main` triggers `.github/workflows/build-apk.yml`, which automatically deploys the updated Web App / Landing Page to GitHub Pages and builds `munshi-app-debug.apk`.
+- Pushing to `main` triggers `.github/workflows/build-apk.yml`, which automatically deploys the updated Web App / Landing Page to GitHub Pages and builds signed `munshi-app-release.apk`.
 
 ## 3. UI Theme, Fonts, SVG Icons & Light/Dark Parity (Mandatory for All Features)
 Every new screen, modal, sheet, card, widget, and feature built from here onward MUST strictly match the **Munshi Kaala Bahi** design system defined in `apps/app/src/index.css`:

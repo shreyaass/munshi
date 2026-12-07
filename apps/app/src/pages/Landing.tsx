@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Bell, FileSpreadsheet, LayoutGrid, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { FluidWaterLayer } from '../components/GoalCard';
 import { Icon, type IconName } from '../components/Icon';
 import { FeatureExplorer, SectionDivider } from '../components/LandingFeatures';
@@ -666,7 +667,7 @@ function DownloadApkButton({
   label?: string;
 }) {
   const { animCount, pending, replay, trigger } = useDelayedButtonAction(480);
-  const apkUrl = 'https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk';
+  const apkUrl = 'https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk';
 
   const iconSvg = (
     <motion.svg
@@ -861,8 +862,8 @@ function AndroidLanding({
       {/* Top minimal bar */}
       <header className="mx-auto flex w-full max-w-md items-center justify-between">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          Android · Installed
+          <span className="h-1.5 w-1.5 rounded-full bg-income" />
+          Android · Signed Release
         </span>
 
         <button
@@ -872,9 +873,13 @@ function AndroidLanding({
             onToggleTheme();
           }}
           aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface/80 text-accent shadow-sm active:scale-95 transition"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface/80 text-accent shadow-sm active:scale-95 transition cursor-pointer"
         >
-          <Icon name={resolved === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
+          {resolved === 'dark' ? (
+            <Sun className="h-4 w-4" strokeWidth={2} />
+          ) : (
+            <Moon className="h-4 w-4" strokeWidth={2} />
+          )}
         </button>
       </header>
 
@@ -898,30 +903,30 @@ function AndroidLanding({
           </p>
         </div>
 
-        {/* 3 Android Trust Cards */}
-        <div className="grid grid-cols-3 gap-2.5 w-full pt-1">
-          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
-            <div className="flex justify-center text-accent">
-              <Icon name="shield" size={19} />
-            </div>
-            <div className="text-[11px] font-semibold text-text leading-tight">100% Yours</div>
-            <div className="text-[10px] text-muted leading-tight">Your Google Sheet</div>
+        {/* 4 Updated Android Feature Cards */}
+        <div className="grid grid-cols-2 gap-2.5 w-full pt-1 text-left">
+          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
+            <Bell className="h-4 w-4 text-income" strokeWidth={2} />
+            <div className="text-xs font-semibold text-text leading-tight">Auto SMS &amp; UPI</div>
+            <div className="text-[11px] text-muted leading-tight">Opt-in + 9 PM Deck</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
-            <div className="flex justify-center text-accent">
-              <Icon name="widgets" size={19} />
-            </div>
-            <div className="text-[11px] font-semibold text-text leading-tight">Home Widget</div>
-            <div className="text-[10px] text-muted leading-tight">Voice &amp; Scan</div>
+          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
+            <FileSpreadsheet className="h-4 w-4 text-accent" strokeWidth={2} />
+            <div className="text-xs font-semibold text-text leading-tight">PDF &amp; CSV Sync</div>
+            <div className="text-[11px] text-muted leading-tight">Password-safe import</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface/85 px-2.5 py-3 text-center space-y-1">
-            <div className="flex justify-center text-accent">
-              <Icon name="offline_pin" size={19} />
-            </div>
-            <div className="text-[11px] font-semibold text-text leading-tight">Offline Ready</div>
-            <div className="text-[10px] text-muted leading-tight">Syncs anytime</div>
+          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
+            <LayoutGrid className="h-4 w-4 text-accent" strokeWidth={2} />
+            <div className="text-xs font-semibold text-text leading-tight">Widgets &amp; Voice</div>
+            <div className="text-[11px] text-muted leading-tight">Share-to-Scan OCR</div>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
+            <ShieldCheck className="h-4 w-4 text-income" strokeWidth={2} />
+            <div className="text-xs font-semibold text-text leading-tight">100% On-Device</div>
+            <div className="text-[11px] text-muted leading-tight">Offline ready · Your Sheet</div>
           </div>
         </div>
       </main>
@@ -1559,11 +1564,11 @@ export function Landing() {
             </div>
 
             {/* Box 2: Android APK + PWA */}
-            <div className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
+            <div className="rounded-3xl border border-income/45 bg-surface/85 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between shadow-sm">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-income">
-                    ANDROID · APK &amp; WIDGETS
+                    ANDROID · SIGNED APK &amp; WIDGETS
                   </span>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-income">
                     {/* Android Droid SVG */}
@@ -1576,16 +1581,30 @@ export function Landing() {
                   </span>
                 </div>
                 <h3 className="font-display text-xl font-medium text-text leading-snug">
-                  Home Widgets &amp; Auto SMS Capture
+                  Widgets, Auto-Detect &amp; PDF Import
                 </h3>
                 <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  Grab the free Android APK for <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, auto payment/SMS alerts, and Share-to-Scan—or install the Chrome PWA.
+                  Release-signed APK with <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, opt-in <strong className="text-text font-medium">Auto SMS/UPI alerts + 9 PM Deck</strong>, Voice, Share-to-Scan, and PDF/XLSX import.
                 </p>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
+                    Signed Release v1.1.0
+                  </span>
+                  <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
+                    Chrome PWA also works
+                  </span>
+                </div>
               </div>
-              <div className="pt-1">
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                 <DownloadApkButton
-                  label="Download APK"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 text-xs font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
+                  label="Download Signed APK"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-income/40 bg-income/10 px-4 text-xs font-semibold text-text hover:bg-income/18 hover:border-income transition-all cursor-pointer"
+                />
+                <GetStartedCoinButton
+                  label="Get started"
+                  onNavigate={() => navigate('/tour')}
+                  coinSize={15}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-text hover:border-accent/50 transition-all group cursor-pointer"
                 />
               </div>
             </div>

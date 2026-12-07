@@ -7,7 +7,7 @@ android {
         applicationId "com.munshi.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,10 +16,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def ksFile = System.getenv("MUNSHI_KEYSTORE_FILE")
+            if (ksFile && file(ksFile).exists()) {
+                storeFile file(ksFile)
+                storePassword System.getenv("MUNSHI_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MUNSHI_KEY_ALIAS")
+                keyPassword System.getenv("MUNSHI_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            def ksFile = System.getenv("MUNSHI_KEYSTORE_FILE")
+            if (ksFile && file(ksFile).exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

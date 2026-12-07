@@ -3,7 +3,7 @@
 > **Your money. Your rules. Your private Google Sheet as the database.**  
 > Zero subscriptions · Zero server costs · 100% Data Ownership · Offline-First PWA & Android App.
 
-[![Download APK](https://img.shields.io/badge/Download%20APK-Android-brightgreen?style=for-the-badge&logo=android)](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk)
+[![Download APK](https://img.shields.io/badge/Download%20APK-Android-brightgreen?style=for-the-badge&logo=android)](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk)
 [![Launch Web App](https://img.shields.io/badge/Launch%20App-Cloudflare%20PWA-C8A45C?style=for-the-badge&logo=cloudflare)](https://munshi.shreyaas.workers.dev/)
 [![Explore Landing](https://img.shields.io/badge/Landing%20Page-Explore%20Munshi-161A21?style=for-the-badge)](https://munshi.shreyaas.workers.dev/#/landing)
 [![Watch Promo](https://img.shields.io/badge/Watch%20Promo-Interactive%203D-99732B?style=for-the-badge&logo=youtube)](https://munshi.shreyaas.workers.dev/promo/)
@@ -21,7 +21,7 @@
 
 | Resource | Link | Description |
 |---|---|---|
-| **Android App** | [**Download Munshi APK (`munshi-app-debug.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) | Native Android APK with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, and opt-in auto SMS/UPI payment detection + 9 PM Catch-Up Deck. |
+| **Android App** | [**Download Signed Munshi APK (`munshi-app-release.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) | Signed release Android APK with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, and opt-in auto SMS/UPI payment detection + 9 PM Catch-Up Deck. |
 | **Web App / PWA (Cloudflare)** | [**Launch Live Web App (`munshi.shreyaas.workers.dev`)**](https://munshi.shreyaas.workers.dev/) | Primary PWA host for Chrome, Safari (iPhone *Add to Home Screen*), & Desktop (*Install App*). Full root-scope shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, `Ctrl+V` screenshot paste, CSV/XLSX/PDF statement import, and `'n'` quick-add hotkey. |
 | **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://munshi.shreyaas.workers.dev/#/landing) | Editorial showcase with interactive feature explorer, iPhone / Android / Desktop cards, and setup triggers. |
 | **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://munshi.shreyaas.workers.dev/#/tour) | Walkthrough with 1-click copy cards for all 3 script files, Google permission guide, and live connection check. |
@@ -102,7 +102,7 @@ Connecting your private Google Sheet takes just a few minutes (or follow the [5-
 5. **Copy Token & Connect**:
    - Back in your Google Sheet, click **Munshi → 2. Show connection info**.
    - *(Tip)* Paste & **Save** your `/exec` Web App URL inside that dialog so you always have both values together, then copy your **Access Token**.
-   - Open [Munshi Web App](https://munshi.shreyaas.workers.dev/) or the [Android APK](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-debug.apk) and paste both values into **Connect**. Done!
+   - Open [Munshi Web App](https://munshi.shreyaas.workers.dev/) or the [Signed Android APK](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) and paste both values into **Connect**. Done!
 
 ---
 
@@ -197,7 +197,7 @@ npm run build        # Production PWA build in apps/app/dist
 
 Any commit pushed to `main` automatically runs `.github/workflows/build-apk.yml`, which:
 1. Builds the production bundle and syncs Capacitor Android assets.
-2. Compiles `munshi-app-debug.apk` using Gradle.
+2. Compiles & signs `munshi-app-release.apk` (`debuggable = false`) using Gradle.
 3. Automatically publishes the APK as a direct download on the **[Latest GitHub Release](https://github.com/shreyaass/munshi/releases/latest)**.
 4. Deploys the interactive web app & promo to **[GitHub Pages](https://shreyaass.github.io/munshi/)** (and Cloudflare Workers deploys to **[munshi.shreyaas.workers.dev](https://munshi.shreyaas.workers.dev/)**).
 
