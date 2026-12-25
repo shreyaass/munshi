@@ -14,3 +14,5 @@ export * from './voice.js';
 export * from './statement.js';
 export * from './pdfTable.js';
 export * from './autoCapture.js';
+export * from './connect.js';
+export * from './qr.js';

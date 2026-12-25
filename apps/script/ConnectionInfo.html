@@ -3,32 +3,39 @@
   <head>
     <base target="_top">
     <style>
-      body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 18px; color: #14171B; background: #EFEDE8; font-size: 13px; }
+      body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 16px; color: #14171B; background: #EFEDE8; font-size: 13px; }
       h2 { font-size: 16px; margin: 0 0 4px; font-weight: 600; }
-      p.sub { margin: 0 0 14px; color: #5F6670; font-size: 12px; line-height: 1.45; }
-      .card { background: #FFFFFF; border: 1px solid #DDD9CF; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-      .field { margin-bottom: 12px; }
+      p.sub { margin: 0 0 12px; color: #5F6670; font-size: 12px; line-height: 1.45; }
+      .card { background: #FFFFFF; border: 1px solid #DDD9CF; border-radius: 10px; padding: 13px; margin-bottom: 11px; }
+      .field { margin-bottom: 11px; }
       .field:last-child { margin-bottom: 0; }
       .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #5F6670; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
       .badge { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: #F6F4EF; border: 1px solid #DDD9CF; color: #A95F32; text-transform: none; letter-spacing: 0; }
       .row { display: flex; gap: 6px; }
-      input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 11px; padding: 8px 9px; border: 1px solid #DDD9CF; border-radius: 6px; background: #F6F4EF; color: #14171B; outline: none; }
+      input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; padding: 8px 9px; border: 1px solid #DDD9CF; border-radius: 6px; background: #F6F4EF; color: #14171B; outline: none; }
       input:focus { border-color: #A95F32; background: #FFFFFF; }
-      button { font-size: 12px; font-weight: 600; padding: 8px 12px; border: 0; border-radius: 6px; background: #14171B; color: #fff; cursor: pointer; white-space: nowrap; }
-      button.primary { background: #A95F32; color: #fff; }
-      button:hover { opacity: 0.92; }
-      button:active { transform: translateY(1px); }
-      ol { padding-left: 18px; margin: 8px 0 0; line-height: 1.6; font-size: 12px; color: #374151; }
-      code { background: #F6F4EF; border: 1px solid #DDD9CF; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+      button, a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 8px 12px; border: 0; border-radius: 6px; background: #14171B; color: #fff; cursor: pointer; white-space: nowrap; text-decoration: none; box-sizing: border-box; }
+      button.primary, a.btn.primary { background: #A95F32; color: #fff; }
+      button.soft, a.btn.soft { background: #F6F4EF; color: #14171B; border: 1px solid #DDD9CF; }
+      button:hover, a.btn:hover { opacity: 0.92; }
+      button:active, a.btn:active { transform: translateY(1px); }
       .warn { background: #FEF3C7; border-left: 3px solid #D97706; padding: 9px 10px; border-radius: 4px; font-size: 11.5px; line-height: 1.45; margin-top: 8px; color: #78350F; }
       .msg { font-size: 11.5px; margin-top: 6px; min-height: 16px; }
       .ok { color: #059669 !important; font-weight: 600; }
       .err { color: #B4482C; font-weight: 600; }
+      .quick-wrap { display: none; border: 1px solid #16A34A44; background: #F4FBF6; }
+      .quick-wrap.ready { display: block; }
+      .quick-grid { display: flex; gap: 12px; align-items: center; }
+      .qr-box { background: #FFFFFF; border: 1px solid #DDD9CF; border-radius: 8px; padding: 6px; flex-shrink: 0; line-height: 0; }
+      .quick-actions { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+      .quick-actions .btn, .quick-actions button { width: 100%; }
+      .hint { font-size: 11px; color: #5F6670; line-height: 1.4; margin: 0; }
+      code { background: #F6F4EF; border: 1px solid #DDD9CF; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
     </style>
   </head>
   <body>
     <h2>Connect Munshi</h2>
-    <p class="sub">Paste both values into Munshi (Web, PWA, or Android APK). Your script only has access to this single spreadsheet.</p>
+    <p class="sub">Save your <code>/exec</code> URL once, then click <b>Open Munshi</b> or scan the QR code on your phone. Single-sheet access only.</p>
 
     <div class="card">
       <div class="field">
@@ -44,10 +51,8 @@
         <div id="urlMsg" class="msg"></div>
 
         <? if (!url) { ?>
-          <div class="warn">
-            <b>Why is this blank?</b> Google Sheets dialogs cannot read your <code>/exec</code> URL automatically (they only see a broken <code>/dev</code> test URL).
-            <br><br>
-            Open <b>Extensions &rarr; Apps Script &rarr; Deploy &rarr; Manage deployments</b> (or <b>New deployment &rarr; Web app</b>), copy the <b>Web app URL</b> ending in <code>/exec</code>, and paste + <b>Save</b> it above.
+          <div id="blankHint" class="warn">
+            <b>Next: Deploy once as Web App</b> — open <b>Extensions &rarr; Apps Script &rarr; Deploy &rarr; New deployment</b>, select <b>Web app</b> (<b>Execute as: Me</b> &middot; <b>Who has access: Anyone</b>), copy the <code>/exec</code> URL, and click <b>Save</b> above.
           </div>
         <? } ?>
       </div>
@@ -64,26 +69,210 @@
       </div>
     </div>
 
-    <div class="card">
-      <b style="font-size: 12px;">Quick Checklist</b>
-      <ol>
-        <li>Deploy as Web app: <b>Execute as: Me</b> &middot; <b>Who has access: Anyone</b>.</li>
-        <li>Never use a URL ending in <code>/dev</code> &mdash; always use <code>/exec</code>.</li>
-        <li>Keep your token private; use <b>Munshi &rarr; Rotate access token</b> if it ever leaks.</li>
-      </ol>
+    <div id="quickCard" class="card quick-wrap">
+      <div class="label" style="margin-bottom:8px;">
+        <span style="color:#065F46;">3. Instant 1-Tap Connect</span>
+        <span class="badge" style="color:#065F46;">Web &middot; APK &middot; QR</span>
+      </div>
+      <div class="quick-grid">
+        <div id="qrBox" class="qr-box" aria-label="Munshi Connect QR Code"></div>
+        <div class="quick-actions">
+          <a id="openWebBtn" class="btn primary" href="#" target="_blank" rel="noopener noreferrer">Open in Munshi Web</a>
+          <a id="openApkBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open in Android APK</a>
+          <button type="button" class="soft" onclick="copy('pairCode', this)">Copy 1-Line Connect Link</button>
+        </div>
+      </div>
+      <input id="pairCode" type="hidden" value="">
+      <p class="hint" style="margin-top:8px;">Scan the QR with your phone camera, or click <b>Open</b> to launch Munshi already connected.</p>
     </div>
 
     <script>
+      var MUNSHI_WEB = 'https://munshi.shreyaas.workers.dev/#/connect';
+
+      // Lightweight self-contained QR matrix (EC Level L, Byte mode, Versions 1..15)
+      var QR = (function () {
+        var SPECS = [
+          [0,0,0,0,0,0],[19,7,1,19,0,0],[34,10,1,34,0,0],[55,15,1,55,0,0],[80,20,1,80,0,0],[108,26,1,108,0,0],
+          [136,18,2,68,0,0],[156,20,2,78,0,0],[194,24,2,97,0,0],[232,30,2,116,0,0],[274,18,2,68,2,69],
+          [324,20,4,81,0,0],[370,24,2,92,2,93],[428,26,4,107,0,0],[461,30,3,115,1,116],[523,22,5,87,1,88]
+        ];
+        var ALIGN = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70]];
+        var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+        for (var i = 0, x = 1; i < 255; i++) {
+          EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 285;
+        }
+        for (var i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        function mul(a, b) { return (a && b) ? EXP[LOG[a] + LOG[b]] : 0; }
+        function rsRem(data, ecLen) {
+          var poly = [1];
+          for (var i = 0; i < ecLen; i++) {
+            var next = new Array(poly.length + 1).fill(0);
+            for (var j = 0; j < poly.length; j++) { next[j] ^= poly[j]; next[j + 1] ^= mul(poly[j], EXP[i]); }
+            poly = next;
+          }
+          var res = new Uint8Array(ecLen);
+          for (var i = 0; i < data.length; i++) {
+            var f = data[i] ^ res[0];
+            for (var j = 0; j < ecLen - 1; j++) res[j] = res[j + 1];
+            res[ecLen - 1] = 0;
+            if (f) for (var j = 0; j < ecLen; j++) res[j] ^= mul(poly[j + 1], f);
+          }
+          return res;
+        }
+        function toBytes(s) {
+          if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s);
+          var e = unescape(encodeURIComponent(s)), a = new Uint8Array(e.length);
+          for (var i = 0; i < e.length; i++) a[i] = e.charCodeAt(i);
+          return a;
+        }
+        function makeSvg(text, px) {
+          var bytes = toBytes(text), ver = 0;
+          for (var v = 1; v < SPECS.length; v++) {
+            var ov = 4 + (v <= 9 ? 8 : 16);
+            if (bytes.length <= Math.floor((SPECS[v][0] * 8 - ov) / 8)) { ver = v; break; }
+          }
+          if (!ver) return '';
+          var sp = SPECS[ver], tot = sp[0], ec = sp[1], bits = [];
+          function push(val, n) { for (var k = n - 1; k >= 0; k--) bits.push((val >>> k) & 1); }
+          push(4, 4); push(bytes.length, ver <= 9 ? 8 : 16);
+          for (var i = 0; i < bytes.length; i++) push(bytes[i], 8);
+          var term = Math.min(4, tot * 8 - bits.length);
+          for (var i = 0; i < term; i++) bits.push(0);
+          while (bits.length % 8) bits.push(0);
+          var data = new Uint8Array(tot), idx = 0;
+          for (var i = 0; i < bits.length; i += 8) {
+            var b = 0; for (var j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data[idx++] = b;
+          }
+          for (var t = 0; idx < tot; t ^= 1) data[idx++] = t ? 17 : 236;
+          var blocks = [], eccs = [], off = 0;
+          for (var i = 0; i < sp[2]; i++) { var sl = data.subarray(off, off + sp[3]); blocks.push(sl); eccs.push(rsRem(sl, ec)); off += sp[3]; }
+          for (var i = 0; i < sp[4]; i++) { var sl = data.subarray(off, off + sp[5]); blocks.push(sl); eccs.push(rsRem(sl, ec)); off += sp[5]; }
+          var cw = new Uint8Array(tot + blocks.length * ec), p = 0, mx = Math.max(sp[3], sp[5]);
+          for (var i = 0; i < mx; i++) for (var b = 0; b < blocks.length; b++) if (i < blocks[b].length) cw[p++] = blocks[b][i];
+          for (var i = 0; i < ec; i++) for (var b = 0; b < blocks.length; b++) cw[p++] = eccs[b][i];
+
+          var sz = ver * 4 + 17;
+          var g = Array.from({ length: sz }, function () { return new Array(sz).fill(0); });
+          var fn = Array.from({ length: sz }, function () { return new Array(sz).fill(false); });
+          for (var i = 8; i < sz - 8; i++) { var tb = i % 2 === 0 ? 1 : 0; g[6][i] = g[i][6] = tb; fn[6][i] = fn[i][6] = true; }
+          function finder(r0, c0) {
+            for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+              var r = r0 + dr, c = c0 + dc; if (r < 0 || r >= sz || c < 0 || c >= sz) continue;
+              var d = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+              g[r][c] = d ? 1 : 0; fn[r][c] = true;
+            }
+          }
+          finder(0, 0); finder(0, sz - 7); finder(sz - 7, 0);
+          var ap = ALIGN[ver];
+          for (var i = 0; i < ap.length; i++) for (var j = 0; j < ap.length; j++) {
+            if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) continue;
+            for (var dr = -2; dr <= 2; dr++) for (var dc = -2; dc <= 2; dc++) {
+              g[ap[i] + dr][ap[j] + dc] = Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0; fn[ap[i] + dr][ap[j] + dc] = true;
+            }
+          }
+          g[sz - 8][8] = 1; fn[sz - 8][8] = true;
+          for (var i = 0; i <= 8; i++) if (i !== 6) fn[8][i] = fn[i][8] = true;
+          for (var i = sz - 8; i < sz; i++) fn[8][i] = fn[i][8] = true;
+          if (ver >= 7) {
+            var rem = ver; for (var i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+            var vb = (ver << 12) | rem;
+            for (var i = 0; i < 18; i++) {
+              var bit = (vb >>> i) & 1, a = sz - 11 + (i % 3), b = Math.floor(i / 3);
+              g[a][b] = g[b][a] = bit; fn[a][b] = fn[b][a] = true;
+            }
+          }
+          var bi = 0, tb = cw.length * 8;
+          for (var right = sz - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (var vert = 0; vert < sz; vert++) for (var j = 0; j < 2; j++) {
+              var col = right - j, up = ((right + 1) & 2) === 0, row = up ? sz - 1 - vert : vert;
+              if (!fn[row][col] && bi < tb) { g[row][col] = (cw[bi >>> 3] >>> (7 - (bi & 7))) & 1; bi++; }
+            }
+          }
+          function paintMask(m) {
+            var out = g.map(function (r) { return r.slice(); });
+            for (var r = 0; r < sz; r++) for (var c = 0; c < sz; c++) {
+              if (fn[r][c]) continue;
+              var inv = m === 0 ? (r + c) % 2 === 0 : m === 1 ? r % 2 === 0 : m === 2 ? c % 3 === 0 : m === 3 ? (r + c) % 3 === 0 : m === 4 ? (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0 : m === 5 ? ((r * c) % 2) + ((r * c) % 3) === 0 : m === 6 ? (((r * c) % 2) + ((r * c) % 3)) % 2 === 0 : (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+              if (inv) out[r][c] ^= 1;
+            }
+            var d = (1 << 3) | m, rem = d; for (var i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+            var fb = ((d << 10) | rem) ^ 0x5412;
+            for (var i = 0; i <= 5; i++) out[8][i] = (fb >>> i) & 1;
+            out[8][7] = (fb >>> 6) & 1; out[8][8] = (fb >>> 7) & 1; out[7][8] = (fb >>> 8) & 1;
+            for (var i = 9; i < 15; i++) out[14 - i][8] = (fb >>> i) & 1;
+            for (var i = 0; i < 7; i++) out[sz - 1 - i][8] = (fb >>> i) & 1;
+            for (var i = 7; i < 15; i++) out[8][sz - 15 + i] = (fb >>> i) & 1;
+            return out;
+          }
+          function score(gr) {
+            var s = 0;
+            for (var i = 0; i < sz; i++) {
+              var rh = 1, rv = 1;
+              for (var j = 1; j < sz; j++) {
+                if (gr[i][j] === gr[i][j - 1]) rh++; else { if (rh >= 5) s += 3 + (rh - 5); rh = 1; }
+                if (gr[j][i] === gr[j - 1][i]) rv++; else { if (rv >= 5) s += 3 + (rv - 5); rv = 1; }
+              }
+              if (rh >= 5) s += 3 + (rh - 5); if (rv >= 5) s += 3 + (rv - 5);
+            }
+            for (var r = 0; r < sz - 1; r++) for (var c = 0; c < sz - 1; c++) {
+              var v = gr[r][c]; if (v === gr[r][c + 1] && v === gr[r + 1][c] && v === gr[r + 1][c + 1]) s += 3;
+            }
+            var dk = 0; for (var r = 0; r < sz; r++) for (var c = 0; c < sz; c++) dk += gr[r][c];
+            return s + Math.floor(Math.abs((dk * 100) / (sz * sz) - 50) / 5) * 10;
+          }
+          var best = paintMask(0), bestS = score(best);
+          for (var m = 1; m < 8; m++) { var cand = paintMask(m), sc = score(cand); if (sc < bestS) { bestS = sc; best = cand; } }
+          var mg = 4, vb = sz + mg * 2, path = '';
+          for (var r = 0; r < sz; r++) for (var c = 0; c < sz; c++) if (best[r][c]) path += 'M' + (c + mg) + ',' + (r + mg) + 'h1v1h-1z';
+          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb + ' ' + vb + '" width="' + px + '" height="' + px + '" shape-rendering="crispEdges"><rect width="' + vb + '" height="' + vb + '" fill="#fff"/><path d="' + path + '" fill="#14171B"/></svg>';
+        }
+        return { makeSvg: makeSvg };
+      })();
+
+      function refreshQuickConnect() {
+        var url = document.getElementById('url').value.trim();
+        var token = document.getElementById('token').value.trim();
+        var card = document.getElementById('quickCard');
+        var m = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]+)\/exec(?:\?.*)?$/.exec(url);
+        if (!m || !token || token.indexOf('(') === 0) {
+          card.className = 'card quick-wrap';
+          return;
+        }
+        var q = 'd=' + encodeURIComponent(m[1]) + '&t=' + encodeURIComponent(token);
+        var webUrl = MUNSHI_WEB + '?' + q;
+        var apkUrl = 'munshi://connect?' + q;
+        document.getElementById('openWebBtn').href = webUrl;
+        document.getElementById('openApkBtn').href = apkUrl;
+        document.getElementById('pairCode').value = apkUrl;
+        document.getElementById('qrBox').innerHTML = QR.makeSvg(webUrl, 132);
+        card.className = 'card quick-wrap ready';
+        var blank = document.getElementById('blankHint');
+        if (blank) blank.style.display = 'none';
+      }
+
       function copy(id, btn) {
         var el = document.getElementById(id);
-        if (!el.value) return;
-        el.select();
-        el.setSelectionRange(0, 99999);
-        try { document.execCommand('copy'); } catch (e) {}
+        var val = el ? el.value : '';
+        if (!val) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+        if (el.type !== 'hidden') {
+          el.select();
+          el.setSelectionRange(0, 99999);
+          try { document.execCommand('copy'); } catch (e) {}
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = val; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+        }
         var original = btn.textContent;
         btn.textContent = 'Copied!';
         btn.classList.add('ok');
-        setTimeout(function () { btn.textContent = original; btn.classList.remove('ok'); }, 1300);
+        setTimeout(function () { btn.textContent = original; btn.classList.remove('ok'); }, 1400);
       }
 
       function saveUrl(btn) {
@@ -96,9 +285,10 @@
         google.script.run
           .withSuccessHandler(function (saved) {
             document.getElementById('url').value = saved;
-            msg.textContent = 'Saved! You can now copy this /exec URL anytime.';
+            msg.textContent = 'Saved! Click Open Munshi or scan the QR below.';
             msg.className = 'msg ok';
             btn.disabled = false;
+            refreshQuickConnect();
           })
           .withFailureHandler(function (err) {
             msg.textContent = err && err.message ? err.message : String(err);
@@ -107,6 +297,8 @@
           })
           .saveWebAppUrl(val);
       }
+
+      refreshQuickConnect();
     </script>
   </body>
 </html>

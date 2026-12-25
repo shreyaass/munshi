@@ -9,7 +9,9 @@ import {
   Copy,
   FileSpreadsheet,
   Play,
+  QrCode,
 } from 'lucide-react';
+import { buildConnectLinks, renderQrSvg } from '@em/core';
 import { useConnectionState } from '../lib/connection';
 import { exportCsv, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
 import { useSync } from '../lib/SyncProvider';
@@ -341,7 +343,13 @@ export function Settings() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [showPairQr, setShowPairQr] = useState(false);
+  const [pairCopied, setPairCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const pairLinks = conn ? buildConnectLinks(conn.url, conn.token) : null;
+  const pairQrDataUri = pairLinks
+    ? `data:image/svg+xml;utf8,${encodeURIComponent(renderQrSvg(pairLinks.webUrl, 152))}`
+    : null;
   const {
     currentVersion,
     updateInfo,
@@ -400,7 +408,19 @@ export function Settings() {
     await db.rows.clear();
     await db.meta.clear();
     disconnect();
-    navigate('/tour?step=5', { replace: true });
+    navigate('/tour?step=3', { replace: true });
+  }
+
+  async function handleCopyPairLink() {
+    if (!pairLinks) return;
+    sound.play('click');
+    try {
+      await navigator.clipboard.writeText(pairLinks.pairCode);
+      setPairCopied(true);
+      window.setTimeout(() => setPairCopied(false), 1800);
+    } catch {
+      setMessage('Could not copy automatically — scan the QR code instead.');
+    }
   }
 
   return (
@@ -449,6 +469,48 @@ export function Settings() {
               <Row label="Web App URL" value={shortUrl} />
               <Row label="Token" value={conn ? `${'•'.repeat(12)}${conn.token.slice(-4)}` : '—'} />
               <Row label="Connected" value={conn ? new Date(conn.connectedAt).toLocaleDateString() : '—'} />
+              {pairLinks && pairQrDataUri && (
+                <div className="border-t border-line p-3.5 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.play('click');
+                      setShowPairQr((v) => !v);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 py-2.5 text-xs font-semibold text-accent hover:bg-accent/15 transition"
+                  >
+                    <QrCode className="h-4 w-4" strokeWidth={2} />
+                    <span>{showPairQr ? 'Hide device pairing QR' : 'Pair another device (QR & 1-Tap Link)'}</span>
+                  </button>
+                  {showPairQr && (
+                    <div className="flex flex-col sm:flex-row items-center gap-3 rounded-xl border border-line bg-raised p-3">
+                      <div className="rounded-lg bg-white p-1.5 shrink-0 border border-line">
+                        <img
+                          src={pairQrDataUri}
+                          alt="Munshi pairing QR code"
+                          width={152}
+                          height={152}
+                          className="block rounded"
+                        />
+                      </div>
+                      <div className="space-y-2 text-xs min-w-0 flex-1">
+                        <p className="font-semibold text-text">Scan with another phone to connect</p>
+                        <p className="text-[11px] text-muted leading-relaxed">
+                          Opens Munshi Web or APK already paired to this Google Sheet. Treat this QR &amp; link like a password.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleCopyPairLink}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-semibold text-on-accent hover:brightness-105 transition"
+                        >
+                          {pairCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          <span>{pairCopied ? 'Copied Connect Link' : 'Copy 1-Line Connect Link'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           </div>
 

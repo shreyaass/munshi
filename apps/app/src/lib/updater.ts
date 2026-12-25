@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 
-export const CURRENT_APP_VERSION = 'v1.2.1';
+export const CURRENT_APP_VERSION = 'v1.3.0';
 const GITHUB_REPO = 'shreyaass/munshi';
 const CACHE_KEY = 'munshi_update_info';
 const LAST_CHECK_KEY = 'munshi_update_last_checked';

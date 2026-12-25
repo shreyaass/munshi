@@ -11,59 +11,35 @@ You need three things in this folder:
 `AppsScript.gs` is generated from `apps/script/*.gs` by `node sheet/bundle.mjs`.
 Edit the sources, not the generated copy.
 
-## 1. Upload the sheet
+## 1. Create a Google Sheet (Zero upload needed)
 
-1. Go to [drive.google.com](https://drive.google.com) → **New → File upload** →
-   choose `sheet/ExpenseManager-template.xlsx`.
-2. Double-click it, then **File → Save as Google Sheets**.
-   You now have a real Google Sheet with all tabs, headers, seeds and formatting.
-   The original `.xlsx` can be deleted.
+1. Open [sheets.new](https://sheets.new) on desktop Chrome to create a fresh Google Sheet in your Drive.
+   - **Android phone / tablet:** The Sheets mobile app hides **Extensions → Apps Script**. Either do Steps 1–3 on a laptop and scan the QR code with your phone, or open `sheets.new` inside **Google Chrome** (Munshi forces Chrome via `com.android.chrome`) and turn **⋮ → Desktop site ON** before opening **Extensions → Apps Script**.
+2. `Munshi → 1. Setup / repair sheet` automatically builds all tabs, headers, formulas, and default categories. *(The `.xlsx` file is only kept as an optional fallback.)*
 
-## 2. Install the backend
+## 2. Install the single-file backend
 
 1. In the sheet: **Extensions → Apps Script**.
-2. In the editor, click `Code.gs`, select all of its content, delete it, and
-   paste the entire contents of `sheet/AppsScript.gs`.
-3. **File → New → HTML file**, name it `ConnectionInfo`, and paste
-   `apps/script/ConnectionInfo.html`.
-4. Open **Project Settings** (gear icon) and tick
-   **Show "appsscript.json" manifest file in editor**.
-   Open `appsscript.json` and replace its contents with
-   `apps/script/appsscript.json`.
-5. **Save** (Ctrl+S).
+2. Open `Code.gs`, select all existing code, delete it, and paste the **entire contents** of `sheet/AppsScript.gs`.
+3. **Save** (`Ctrl+S` / `⌘S`). **No extra `ConnectionInfo.html` or `appsscript.json` files needed** — the popup HTML and `@OnlyCurrentDoc` restriction are already embedded inside `AppsScript.gs`.
 
-## 3. Set up the sheet
+## 3. Set up & deploy
 
-1. Reload the Google Sheet tab.
-2. **Munshi → 1. Setup / repair sheet**.
-3. Approve the Google permission prompt (thanks to `@OnlyCurrentDoc` and `spreadsheets.currentonly`, the script can access **only this single spreadsheet** — nothing else in your Google Drive).
-4. Accept the dialog. Setup will:
-   - append any missing tabs & columns (it never moves your data),
-   - seed categories and budgets if those tabs are empty,
-   - generate the **View** and **Read me** tabs,
-   - create the access token.
+1. Reload the Google Sheet tab and click **Munshi → 1. Setup / repair sheet**.
+2. Approve Google's one-time prompt (`Advanced → Go to … → Allow`). Because of `@OnlyCurrentDoc`, the script accesses **only this single spreadsheet**.
+3. In Apps Script: **Deploy → New deployment → Web app** · **Execute as: `Me`** · **Who has access: `Anyone`** → **Deploy**.
+4. Copy the **Web app URL** ending in **`/exec`** (never `/dev`), paste + **Save** it inside **Munshi → 2. Show connection info**.
 
-   `Accounts` is intentionally left empty — the app asks for your first account
-   (and its real current balance) the first time you connect.
+## 4. 1-Tap Connect (or Scan QR)
 
-## 4. Deploy the Web App
+Inside **Connect Munshi**, click **Open in Munshi Web**, tap **Open in Android APK**, or scan the **QR code** from another phone — Munshi verifies your sheet and connects automatically. *(Manual URL + Token fields are still available on Step 3.)*
 
-1. Back in Apps Script: **Deploy → New deployment**.
-2. Gear → **Web app**.
-3. **Execute as: Me** · **Who has access: Anyone**.
-   "Anyone" means anyone *with the URL + token*; requests without your token are rejected and the sheet stays private.
-4. **Deploy**, then authorize again if asked.
-5. Copy the **Web app URL** shown right there — **it must end in `/exec`** (never use a `/dev` test URL).
+## Quick-check after connecting
 
-## 5. Connect the app
-
-1. In the sheet: **Munshi → 2. Show connection info**.
-2. Paste & **Save** your `/exec` Web App URL in the dialog (so it stays saved for future devices), and copy the **Access token**.
-3. Run the app (`npm run dev`), open it, paste both on the Connect screen.
-4. Add a test expense of ₹1. Confirm:
-   - the app says **Synced**,
-   - a row appears in the `Expenses` tab with `amount_paise = 100`,
-   - the `View` tab shows it as ₹1.00 with the category and account names.
+Add a test expense of ₹1 and confirm:
+- the app says **Synced**,
+- a row appears in the `Expenses` tab with `amount_paise = 100`,
+- the `View` tab shows it as ₹1.00 with category and account names resolved.
 
 ## If something fails
 

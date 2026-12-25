@@ -1,9 +1,9 @@
 /**
- * Regenerates sheet/AppsScript.gs from the four source files.
+ * Regenerates sheet/AppsScript.gs from the four source files plus embedded ConnectionInfo.html.
  * Run: node sheet/bundle.mjs
  *
- * Apps Script has no import system, so the combined file is just a paste target
- * for the bound script project. Keep the sources authoritative.
+ * Apps Script has no import system, so the combined file is a single paste target
+ * for Code.gs — no extra HTML file or manifest edit required.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,19 +14,19 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scriptDir = join(here, '..', 'apps', 'script');
 
 const sources = ['Code.gs', 'Sheet.gs', 'Api.gs', 'Setup.gs'];
+const connectionInfoHtml = readFileSync(join(scriptDir, 'ConnectionInfo.html'), 'utf8');
 
 const banner = `/**
- * Expense Manager — combined Apps Script backend (generated file).
+ * Expense Manager (Munshi) — single-file Apps Script backend (generated file).
  *
- * Source of truth: apps/script/{Code,Sheet,Api,Setup}.gs
- * Paste this whole file into the bound Apps Script project's Code.gs.
- *
- * You still need two more files in the same project:
- *   - ConnectionInfo.html  (File > New > HTML)
- *   - appsscript.json      (Project Settings > Show manifest, then paste)
+ * Source of truth: apps/script/{Code,Sheet,Api,Setup}.gs + ConnectionInfo.html
+ * Paste ONLY this file into your bound Apps Script project's Code.gs.
+ * No extra ConnectionInfo.html or appsscript.json steps needed.
  *
  * Do not edit this generated copy; edit the sources and regenerate.
  */
+
+var INLINE_CONNECTION_INFO_HTML_ = ${JSON.stringify(connectionInfoHtml)};
 `;
 
 const body = sources

@@ -327,13 +327,16 @@ function buildReadMe_(ss) {
 /* -------------------------------------------------------------------------- */
 
 function showConnectionInfo() {
-  var tpl = HtmlService.createTemplateFromFile('ConnectionInfo');
+  var tpl =
+    typeof INLINE_CONNECTION_INFO_HTML_ === 'string' && INLINE_CONNECTION_INFO_HTML_
+      ? HtmlService.createTemplate(INLINE_CONNECTION_INFO_HTML_)
+      : HtmlService.createTemplateFromFile('ConnectionInfo');
   tpl.url = serviceUrl_();
   tpl.token = getToken_() || '(run Setup first)';
 
   var html = tpl.evaluate()
-    .setWidth(490)
-    .setHeight(540);
+    .setWidth(520)
+    .setHeight(690);
   SpreadsheetApp.getUi().showModalDialog(html, 'Connect Munshi');
 }
 

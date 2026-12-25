@@ -21,15 +21,13 @@
 
 | Resource | Link | Description |
 |---|---|---|
-| **Android App** | [**Download Signed Munshi APK (`munshi-app-release.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) | Play-Protect-safe signed release Android APK (`v1.2.1`) with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, `munshi://log` automation deep link, and 9 PM Catch-Up Deck. |
+| **Android App** | [**Download Signed Munshi APK (`munshi-app-release.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) | Play-Protect-safe signed release Android APK (`v1.3.0`) with 1-tap `munshi://connect` & QR pairing, `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, `munshi://log` automation deep link, and 9 PM Catch-Up Deck. |
 | **Web App / PWA (Cloudflare)** | [**Launch Live Web App (`munshi.shreyaas.workers.dev`)**](https://munshi.shreyaas.workers.dev/) | Primary PWA host for Chrome, Safari (iPhone *Add to Home Screen*), & Desktop (*Install App*). Full root-scope shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, `Ctrl+V` screenshot paste, CSV/XLSX/PDF statement import, and `'n'` quick-add hotkey. |
 | **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://munshi.shreyaas.workers.dev/#/landing) | Editorial showcase with interactive feature explorer, iPhone / Android / Desktop cards, and setup triggers. |
-| **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://munshi.shreyaas.workers.dev/#/tour) | Walkthrough with 1-click copy cards for all 3 script files, Google permission guide, and live connection check. |
+| **Interactive Tour** | [**3-Step Guided Setup Tour (`#/tour`)**](https://munshi.shreyaas.workers.dev/#/tour) | Walkthrough with `sheets.new`, 1-paste `Code.gs` copy card, Google permission guide, QR pairing & 1-tap connect. |
 | **GitHub Pages Mirror** | [**shreyaass.github.io/munshi**](https://shreyaass.github.io/munshi/) | Automatic CI mirror updated alongside every release. |
-| **Excel Template** | [**Download `ExpenseManager-template.xlsx`**](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) | Optional pre-formatted spreadsheet template (or start blank at `sheets.new`). |
-| **Apps Script Backend** | [**View `sheet/AppsScript.gs`**](https://github.com/shreyaass/munshi/blob/main/sheet/AppsScript.gs) | Paste into `Code.gs` — runs privately inside your Google Sheet (`@OnlyCurrentDoc`). |
-| **Connection Dialog** | [**View `apps/script/ConnectionInfo.html`**](https://github.com/shreyaass/munshi/blob/main/apps/script/ConnectionInfo.html) | Required HTML file (`ConnectionInfo`) that displays your Access Token & `/exec` URL. |
-| **Script Manifest** | [**View `apps/script/appsscript.json`**](https://github.com/shreyaass/munshi/blob/main/apps/script/appsscript.json) | Restricts OAuth scope strictly to the single active spreadsheet (`spreadsheets.currentonly`). |
+| **Excel Template** | [**Download `ExpenseManager-template.xlsx`**](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) | Optional pre-formatted spreadsheet template (not needed — `sheets.new` builds all tabs automatically). |
+| **Apps Script Backend** | [**View `sheet/AppsScript.gs`**](https://github.com/shreyaass/munshi/blob/main/sheet/AppsScript.gs) | Single-file paste into `Code.gs` — includes popup HTML, QR pairing & `@OnlyCurrentDoc` isolation. |
 | **Detailed Sheet Guide** | [**View `sheet/SETUP.md`**](https://github.com/shreyaass/munshi/blob/main/sheet/SETUP.md) | Step-by-step spreadsheet & troubleshooting reference. |
 | **Cinematic Promo** | [**Watch Interactive Promo Video**](https://munshi.shreyaas.workers.dev/promo/) | 26-second 3D promotional ad trailer running GSAP 3 and Web Audio engine. |
 | **Releases & Checksums** | [**All GitHub Releases**](https://github.com/shreyaass/munshi/releases/latest) | View changelogs, build artifacts, and release notes. |
@@ -80,29 +78,21 @@ Most expense tracker apps force you to store your private bank details, transact
 
 ## 5-Minute Setup Guide
 
-Connecting your private Google Sheet takes just a few minutes (or follow the [5-Step Guided Tour](https://munshi.shreyaas.workers.dev/#/tour) with 1-click copy buttons):
+Connecting your private Google Sheet takes **3 simple steps** (or follow the [3-Step Guided Tour](https://munshi.shreyaas.workers.dev/#/tour) with 1-click copy & QR pairing):
 
-1. **Get & Convert the Official Sheet Template**:
-   - Download [`ExpenseManager-template.xlsx`](https://github.com/shreyaass/munshi/raw/main/sheet/ExpenseManager-template.xlsx) and upload it to Google Drive.
-   - Open it and on the top bar click **File → Save as Google Sheets** (converting from `.xlsx` to a native Google Spreadsheet unlocks **Extensions → Apps Script** in the new tab).
-2. **Add the 3 Apps Script Files**:
-   In your sheet, open **Extensions → Apps Script** and add these three files:
-   - **`Code.gs`**: Select all existing code and replace it with [`sheet/AppsScript.gs`](https://github.com/shreyaass/munshi/blob/main/sheet/AppsScript.gs).
-   - **`ConnectionInfo.html`**: Click **+** next to *Files* → **HTML** → name it **`ConnectionInfo`** → replace its contents with [`apps/script/ConnectionInfo.html`](https://github.com/shreyaass/munshi/blob/main/apps/script/ConnectionInfo.html).
-   - **`appsscript.json`**: Click **Project Settings** (gear icon) → tick **Show "appsscript.json" manifest file in editor** → go back to *Editor*, open `appsscript.json`, and replace it with [`apps/script/appsscript.json`](https://github.com/shreyaass/munshi/blob/main/apps/script/appsscript.json).
-   - Save with `Ctrl+S` (`⌘S` on Mac).
-3. **Run Setup (Single-Sheet Permission Only)**:
-   - Reload your Google Sheet tab and click **Munshi → 1. Setup / repair sheet** in the top menu.
-   - Authorize when prompted (**Review permissions → Advanced → Go to ... (unsafe) → Allow**).
-   - *Privacy guarantee*: Because of `@OnlyCurrentDoc` and `spreadsheets.currentonly`, the script can **only access this single spreadsheet** — nothing else in your Google Drive or account.
-4. **Deploy as Web App (Copy the `/exec` URL)**:
-   - Back in the Apps Script editor, click **Deploy → New deployment**.
-   - Select type **Web app** · **Execute as: `Me`** · **Who has access: `Anyone`**.
-   - Click **Deploy** and copy the **Web app URL** shown right there — **it must end in `/exec`** (⚠️ never use a `/dev` test URL).
-5. **Copy Token & Connect**:
-   - Back in your Google Sheet, click **Munshi → 2. Show connection info**.
-   - *(Tip)* Paste & **Save** your `/exec` Web App URL inside that dialog so you always have both values together, then copy your **Access Token**.
-   - Open [Munshi Web App](https://munshi.shreyaas.workers.dev/) or the [Signed Android APK](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) and paste both values into **Connect**. Done!
+1. **Create a Sheet & Paste 1 Script**:
+   - Open [`sheets.new`](https://sheets.new) on Desktop Chrome to create a fresh Google Sheet *(no `.xlsx` upload or file conversion needed — Munshi builds every tab automatically)*.
+   - **Android phone / tablet note:** The Sheets mobile app hides **Extensions → Apps Script**. Either finish Steps 1–2 on a laptop and scan the popup's QR code, or open **`sheets.new` directly in Google Chrome with ⋮ → Desktop site ON** (Munshi's Android tour opens Chrome automatically for you).
+   - Open **Extensions → Apps Script**, replace everything in **`Code.gs`** with [`sheet/AppsScript.gs`](https://github.com/shreyaass/munshi/blob/main/sheet/AppsScript.gs), and press `Ctrl+S` (`⌘S` on Mac).
+   - **No extra HTML or `appsscript.json` files required** — everything is bundled into that single paste.
+2. **Run Setup & Deploy Web App**:
+   - Reload your Google Sheet tab and click **Munshi → 1. Setup / repair sheet**, then approve once (**Advanced → Go to … → Allow**). Because of `@OnlyCurrentDoc`, the script accesses **only this single spreadsheet**.
+   - Back in Apps Script, click **Deploy → New deployment** → **Web app** · **Execute as: `Me`** · **Who has access: `Anyone`** → **Deploy**, and copy the URL ending in **`/exec`** (never `/dev`).
+   - Paste & **Save** that `/exec` URL inside your Sheet's **Connect Munshi** popup.
+3. **1-Tap Connect (or Scan QR)**:
+   - Inside **Connect Munshi**, click **Open in Munshi Web**, tap **Open in Android APK**, or scan the **QR code** on your phone — Munshi verifies your sheet and opens automatically with zero manual key copying.
+
+> **Creator shortcut (Zero-Paste Master Copy):** Want users to skip pasting `Code.gs` altogether? Create one Google Sheet with `sheet/AppsScript.gs` saved inside it, share it as **Anyone with the link can view**, and put its `https://docs.google.com/spreadsheets/d/<ID>/copy` link in [`apps/app/src/lib/setupConfig.ts`](apps/app/src/lib/setupConfig.ts) (`MASTER_SHEET_COPY_URL`).
 
 ---
 

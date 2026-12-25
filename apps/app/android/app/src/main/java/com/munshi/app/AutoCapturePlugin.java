@@ -30,6 +30,7 @@ public class AutoCapturePlugin extends Plugin {
     private static AutoCapturePlugin activeInstance;
     private static boolean pendingOpenCatchUp = false;
     private static String pendingFocusId = "";
+    private static String pendingConnectUri = "";
 
     @Override
     public void load() {
@@ -58,8 +59,20 @@ public class AutoCapturePlugin extends Plugin {
             }
         }
 
-        // Play-Protect-safe Automation Deep Link: munshi://log?queue=1&text=...&source=...
+        // Play-Protect-safe 1-Tap Connect Deep Link: munshi://connect?d=...&t=...
         Uri data = intent.getData();
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && data != null
+            && "munshi".equals(data.getScheme()) && "connect".equals(data.getHost())) {
+            pendingConnectUri = data.toString();
+            if (activeInstance != null) {
+                JSObject payload = new JSObject();
+                payload.put("uri", pendingConnectUri);
+                activeInstance.notifyListeners("connectRequested", payload, true);
+            }
+            return;
+        }
+
+        // Play-Protect-safe Automation Deep Link: munshi://log?queue=1&text=...&source=...
         if (ctx != null && Intent.ACTION_VIEW.equals(intent.getAction()) && data != null
             && "munshi".equals(data.getScheme()) && "log".equals(data.getHost())) {
             String queueFlag = data.getQueryParameter("queue");
@@ -167,6 +180,14 @@ public class AutoCapturePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void consumeConnectTarget(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("uri", pendingConnectUri);
+        pendingConnectUri = "";
+        call.resolve(out);
+    }
+
+    @PluginMethod
     public void setPreferences(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
         String mode = call.getString("mode", MunshiAutoCaptureStore.MODE_LIVE_AND_DIGEST);
@@ -181,6 +202,33 @@ public class AutoCapturePlugin extends Plugin {
             MunshiNotificationHelper.cancelDailyDigest(getContext());
         }
         getStatus(call);
+    }
+
+    @PluginMethod
+    public void openInChrome(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("URL is required");
+            return;
+        }
+        String cleanUrl = url.trim();
+        Context ctx = getContext();
+        try {
+            Intent chromeIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(cleanUrl));
+            chromeIntent.setPackage("com.android.chrome");
+            chromeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(chromeIntent);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse(cleanUrl));
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(fallback);
+                call.resolve();
+            } catch (Exception err) {
+                call.reject("Could not open browser");
+            }
+        }
     }
 
     @PluginMethod

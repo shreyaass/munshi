@@ -41,11 +41,9 @@ const PRIVACY_RULES: { label: string; title: string; desc: string; icon: IconNam
 ];
 
 const SETUP_STEPS_PREVIEW: { num: string; title: string; detail: string }[] = [
-  { num: '1', title: 'Download & save as Sheet', detail: 'Template .xlsx → File → Save as Google Sheets' },
-  { num: '2', title: 'Add 3 script files', detail: 'Code.gs, ConnectionInfo.html, appsscript.json' },
-  { num: '3', title: 'Run Setup once', detail: 'Munshi → 1. Setup / repair sheet' },
-  { num: '4', title: 'Deploy /exec Web App', detail: 'Copy /exec URL & Access Token' },
-  { num: '5', title: 'Paste & start tracking', detail: 'Syncs Android, Web & PWA' },
+  { num: '1', title: 'Open Sheet · 1 paste', detail: 'sheets.new → Code.gs' },
+  { num: '2', title: 'Setup & Deploy /exec', detail: 'Munshi → 1. Setup · Web app' },
+  { num: '3', title: '1-Tap Connect / QR', detail: 'Android APK, Web & PWA' },
 ];
 
 const PREVIEW_ACCOUNTS: { name: string; amount: string; toneClass: string }[] = [
@@ -1207,7 +1205,7 @@ export function Landing() {
                     onClick={() => scrollToSection('guided-setup')}
                     className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
                   >
-                    Ready in 5 minutes.
+                    3 quick steps — ready in minutes.
                   </button>
                 </p>
               </div>
@@ -1410,7 +1408,7 @@ export function Landing() {
                     onClick={() => scrollToSection('guided-setup')}
                     className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
                   >
-                    Ready in 5 minutes.
+                    3 quick steps — ready in minutes.
                   </button>
                 </p>
               </div>
@@ -1588,7 +1586,7 @@ export function Landing() {
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
-                    Signed Release v1.2.1
+                    Signed Release v1.3.0
                   </span>
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
                     Play-Protect Safe
@@ -1683,10 +1681,10 @@ export function Landing() {
           </div>
         </section>
 
-        <SectionDivider label="04 · 5-MINUTE SETUP" />
+        <SectionDivider label="04 · 3-STEP SETUP" />
 
         {/* =========================================================================
-            SECTION 4 · SETUP PREVIEW (Original Munshi 5-Step Flow Figure + CTA)
+            SECTION 4 · SETUP PREVIEW (3-Step Flow Figure + CTA)
             ========================================================================= */}
         <section id="guided-setup" className="scroll-mt-8 py-12 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center rounded-3xl border border-line/80 bg-surface/65 backdrop-blur-md p-6 sm:p-10">
@@ -1699,7 +1697,7 @@ export function Landing() {
                 <span className="font-serif italic text-accent font-normal">use on every device.</span>
               </h2>
               <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl">
-                Our guided tour includes 1-click copy buttons for all three Apps Script files (<code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">Code.gs</code>, <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">ConnectionInfo.html</code>, and <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">appsscript.json</code>) plus live connection testing.
+                No file uploads, no hidden manifest settings — open a sheet, paste a single <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">Code.gs</code> block, and connect Web or Android APK via QR or 1 tap.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1714,16 +1712,16 @@ export function Landing() {
               </div>
 
               <p className="text-xs text-muted">
-                No sign-ups, no logins — just a quick 5-minute guided tour and you&apos;re ready to go.
+                No sign-ups, no logins — 3 quick steps and your ledger is live across devices.
               </p>
             </div>
 
-            {/* Fig. 3 — Clean 5-Step Munshi Flow Card */}
+            {/* Fig. 3 — Clean 3-Step Munshi Flow Card */}
             <figure className="lg:col-span-6">
               <div className="rounded-2xl border border-line bg-bg/85 p-5 sm:p-6 space-y-3">
                 <div className="flex items-center justify-between border-b border-line/60 pb-3 font-mono text-[11px] uppercase tracking-wider text-muted">
-                  <span>5-STEP CONNECTION FLOW</span>
-                  <span className="text-accent font-semibold">1 SHEET ONLY</span>
+                  <span>3-STEP CONNECTION FLOW</span>
+                  <span className="text-accent font-semibold">1 FILE · QR READY</span>
                 </div>
 
                 <div className="space-y-2.5">

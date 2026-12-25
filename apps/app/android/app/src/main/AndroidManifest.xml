@@ -42,6 +42,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="munshi" android:host="log" />
+                <data android:scheme="munshi" android:host="connect" />
             </intent-filter>
 
         </activity>

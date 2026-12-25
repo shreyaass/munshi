@@ -69,7 +69,7 @@ export function Onboarding() {
 
   const parsedLimitPaise = parseToPaise(limitStr) ?? 0;
 
-  if (!conn) return <Navigate to="/tour?step=5" replace />;
+  if (!conn) return <Navigate to="/tour?step=3" replace />;
 
   function commitDraftIntoList() {
     if (!draft.name.trim()) return;

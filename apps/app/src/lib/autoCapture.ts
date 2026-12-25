@@ -48,6 +48,7 @@ interface AutoCapturePluginInterface {
   resolvePendingCapture(options: { id: string; action: 'confirm' | 'discard' }): Promise<void>;
   clearPendingCaptures(): Promise<void>;
   consumeLaunchTarget(): Promise<{ openCatchUp?: boolean; focusId?: string }>;
+  consumeConnectTarget(): Promise<{ uri?: string }>;
   setPreferences(options: {
     enabled: boolean;
     mode: AutoCaptureMode;
@@ -55,11 +56,12 @@ interface AutoCapturePluginInterface {
     digestMinute: number;
   }): Promise<AutoCaptureStatus>;
   openNotificationAccessSettings(): Promise<void>;
+  openInChrome(options: { url: string }): Promise<void>;
   openAppInfoSettings(): Promise<void>;
   requestPostNotificationsPermission(): Promise<{ granted?: boolean }>;
   addListener(
-    eventName: 'pendingCapturesChanged' | 'openCatchUpRequested',
-    listenerFunc: (data: { openCatchUp?: boolean; focusId?: string }) => void,
+    eventName: 'pendingCapturesChanged' | 'openCatchUpRequested' | 'connectRequested',
+    listenerFunc: (data: { openCatchUp?: boolean; focusId?: string; uri?: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
 }
 
