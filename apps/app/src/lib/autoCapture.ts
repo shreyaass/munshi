@@ -16,6 +16,7 @@ export type AutoCaptureMode = 'live_and_digest' | 'digest_only';
 
 export interface AutoCaptureStatus {
   supported: boolean;
+  automationReady?: boolean;
   listenerEnabled: boolean;
   notificationsGranted: boolean;
   enabled: boolean;

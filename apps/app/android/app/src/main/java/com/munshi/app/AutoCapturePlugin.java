@@ -1,7 +1,6 @@
 package com.munshi.app;
 
 import android.Manifest;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -16,6 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 @CapacitorPlugin(
     name = "AutoCapture",
@@ -42,7 +42,7 @@ public class AutoCapturePlugin extends Plugin {
         }
     }
 
-    public static void processIntent(Intent intent) {
+    public static void processIntent(Context ctx, Intent intent) {
         if (intent == null) return;
         if (intent.getBooleanExtra(EXTRA_OPEN_CATCHUP, false)) {
             pendingOpenCatchUp = true;
@@ -57,13 +57,54 @@ public class AutoCapturePlugin extends Plugin {
                 activeInstance.notifyListeners("openCatchUpRequested", payload, true);
             }
         }
+
+        // Play-Protect-safe Automation Deep Link: munshi://log?queue=1&text=...&source=...
+        Uri data = intent.getData();
+        if (ctx != null && Intent.ACTION_VIEW.equals(intent.getAction()) && data != null
+            && "munshi".equals(data.getScheme()) && "log".equals(data.getHost())) {
+            String queueFlag = data.getQueryParameter("queue");
+            boolean shouldQueue = "1".equals(queueFlag) || "true".equalsIgnoreCase(queueFlag);
+            if (!shouldQueue) return;
+
+            String text = data.getQueryParameter("text");
+            if (text == null || text.trim().isEmpty()) text = data.getQueryParameter("msg");
+            if (text == null || text.trim().isEmpty()) text = data.getQueryParameter("sms");
+            if (text == null || text.trim().isEmpty()) return;
+
+            String source = data.getQueryParameter("source");
+            String sourceLabel = (source != null && !source.trim().isEmpty()) ? source.trim() : "Routine / SMS";
+
+            // Honor user's queue even if toggle wasn't manually flipped yet by auto-enabling automation
+            if (!MunshiAutoCaptureStore.isEnabled(ctx)) {
+                MunshiAutoCaptureStore.setPreferences(
+                    ctx,
+                    true,
+                    MunshiAutoCaptureStore.getMode(ctx),
+                    MunshiAutoCaptureStore.getDigestHour(ctx),
+                    MunshiAutoCaptureStore.getDigestMinute(ctx)
+                );
+            }
+
+            JSONObject item = MunshiAutoCaptureStore.tryRecordNotification(
+                ctx,
+                "com.munshi.automation",
+                sourceLabel,
+                text.trim(),
+                false
+            );
+            if (item != null) {
+                boolean merged = item.optBoolean("_merged", false);
+                MunshiNotificationHelper.scheduleDailyDigest(ctx);
+                if (!merged && MunshiAutoCaptureStore.MODE_LIVE_AND_DIGEST.equals(MunshiAutoCaptureStore.getMode(ctx))) {
+                    MunshiNotificationHelper.showLiveCaptureNotification(ctx, item);
+                }
+                notifyChanged();
+            }
+        }
     }
 
     public static boolean isNotificationListenerEnabled(Context ctx) {
-        String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
-        if (flat == null || flat.isEmpty()) return false;
-        ComponentName cn = new ComponentName(ctx, MunshiNotificationListener.class);
-        return flat.contains(cn.flattenToString()) || flat.contains(cn.flattenToShortString());
+        return false;
     }
 
     @PluginMethod
@@ -72,7 +113,8 @@ public class AutoCapturePlugin extends Plugin {
         JSONArray queue = MunshiAutoCaptureStore.getPendingCaptures(ctx);
         JSObject out = new JSObject();
         out.put("supported", true);
-        out.put("listenerEnabled", isNotificationListenerEnabled(ctx));
+        out.put("automationReady", true);
+        out.put("listenerEnabled", false);
         out.put("notificationsGranted", MunshiNotificationHelper.canPostNotifications(ctx));
         out.put("enabled", MunshiAutoCaptureStore.isEnabled(ctx));
         out.put("mode", MunshiAutoCaptureStore.getMode(ctx));

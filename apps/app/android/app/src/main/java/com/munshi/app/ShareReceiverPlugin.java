@@ -104,7 +104,31 @@ public class ShareReceiverPlugin extends Plugin {
     }
 
     public static void processIntent(Context context, Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (intent == null) {
+            return;
+        }
+
+        // Play-Protect-safe Automation Deep Link: munshi://log?text=... (direct Add pre-fill when queue != 1)
+        Uri data = intent.getData();
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && data != null
+            && "munshi".equals(data.getScheme()) && "log".equals(data.getHost())) {
+            String queueFlag = data.getQueryParameter("queue");
+            boolean shouldQueue = "1".equals(queueFlag) || "true".equalsIgnoreCase(queueFlag);
+            if (!shouldQueue) {
+                String text = data.getQueryParameter("text");
+                if (text == null || text.trim().isEmpty()) text = data.getQueryParameter("msg");
+                if (text == null || text.trim().isEmpty()) text = data.getQueryParameter("sms");
+                if (text != null && !text.trim().isEmpty()) {
+                    JSObject payload = new JSObject();
+                    payload.put("text", text.trim());
+                    payload.put("source", "text");
+                    dispatchResult(payload);
+                }
+            }
+            return;
+        }
+
+        if (!Intent.ACTION_SEND.equals(intent.getAction())) {
             return;
         }
 

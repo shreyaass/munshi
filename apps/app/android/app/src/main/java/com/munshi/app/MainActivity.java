@@ -12,7 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AutoCapturePlugin.class);
         super.onCreate(savedInstanceState);
         ShareReceiverPlugin.processIntent(this, getIntent());
-        AutoCapturePlugin.processIntent(getIntent());
+        AutoCapturePlugin.processIntent(this, getIntent());
     }
 
     @Override
@@ -20,6 +20,6 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         ShareReceiverPlugin.processIntent(this, intent);
-        AutoCapturePlugin.processIntent(intent);
+        AutoCapturePlugin.processIntent(this, intent);
     }
 }

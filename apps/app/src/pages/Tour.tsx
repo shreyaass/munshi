@@ -389,7 +389,7 @@ function StepFigure({ stepIndex }: { stepIndex: number }) {
         <div className="rounded-xl border border-line bg-surface p-3 space-y-1">
           <div className="text-xs font-semibold text-income">Android APK Extras</div>
           <p className="text-[11px] text-muted leading-relaxed">
-            Turn on <strong className="text-text">Settings → Auto-Detect</strong> for local UPI/SMS notifications + 9 PM Catch-Up Deck, Home Widgets &amp; Share-to-Scan.
+            Log payments via <strong className="text-text">Share → Munshi</strong>, <strong className="text-text">Paste SMS</strong>, or Samsung Routines (<code className="font-mono text-text">munshi://log</code>) + 9 PM Catch-Up Deck, Home Widgets &amp; Share-to-Scan.
           </p>
         </div>
 

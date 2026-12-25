@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import {
   BellRing,
+  Check,
   CheckCircle2,
   ChevronDown,
-  ExternalLink,
+  Copy,
   FileSpreadsheet,
   Play,
-  ShieldAlert,
 } from 'lucide-react';
 import { useConnectionState } from '../lib/connection';
 import { exportCsv, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
@@ -123,6 +123,20 @@ function AutoCaptureControl() {
 
   const [status, setStatus] = useState<AutoCaptureStatus | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [copiedUri, setCopiedUri] = useState(false);
+
+  const automationUriTemplate = 'munshi://log?queue=1&text=';
+
+  async function handleCopyAutomationUri() {
+    sound.play('click');
+    try {
+      await navigator.clipboard.writeText(automationUriTemplate);
+      setCopiedUri(true);
+      window.setTimeout(() => setCopiedUri(false), 1800);
+    } catch {
+      // Fallback ignored cleanly if clipboard blocked
+    }
+  }
 
   async function refreshStatus() {
     const next = await loadAutoCaptureStatus();
@@ -151,7 +165,7 @@ function AutoCaptureControl() {
       digestMinute: status.digestMinute,
     });
     setStatus(next);
-    if (nextEnabled && !next.listenerEnabled) {
+    if (nextEnabled) {
       setGuideOpen(true);
     }
   }
@@ -180,15 +194,15 @@ function AutoCaptureControl() {
           <BellRing className={`h-4 w-4 mt-0.5 shrink-0 ${status?.enabled ? 'text-accent' : 'text-muted'}`} strokeWidth={2} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-sm font-medium text-text">Auto-detect payments</p>
-              <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">
-                Beta
+              <p className="text-sm font-medium text-text">Catch-Up Queue &amp; Automation</p>
+              <span className="rounded-full bg-goal-ok-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-goal-ok">
+                Play-Protect Safe
               </span>
             </div>
             <p className="text-[11px] text-muted leading-relaxed">
               {isNative
-                ? 'Reads UPI & bank SMS notifications locally on-device with 1-tap Confirm & 9 PM digest.'
-                : 'Runs on the Android APK. Test the Catch-Up review deck right here on Web below.'}
+                ? 'Queues payment texts via Share → Munshi or Samsung Routines / MacroDroid (munshi://log) with 9 PM digest.'
+                : 'Works natively on Android via Share or Routines. Test the Catch-Up review deck right here on Web below.'}
             </p>
           </div>
         </div>
@@ -214,23 +228,11 @@ function AutoCaptureControl() {
 
       {isNative && status?.enabled && (
         <div className="space-y-2.5 border-t border-line pt-3">
-          {/* Permission Status Badges */}
+          {/* Automation Status Badges */}
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
-                status.listenerEnabled
-                  ? 'bg-goal-ok-soft text-goal-ok'
-                  : 'bg-goal-warn-soft text-goal-warn'
-              }`}
-            >
-              {status.listenerEnabled ? (
-                <CheckCircle2 className="h-3 w-3" strokeWidth={2.2} />
-              ) : (
-                <ShieldAlert className="h-3 w-3" strokeWidth={2.2} />
-              )}
-              <span>
-                {status.listenerEnabled ? 'Notification access active' : 'Notification access needed'}
-              </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-goal-ok-soft px-2.5 py-0.5 font-medium text-goal-ok">
+              <CheckCircle2 className="h-3 w-3" strokeWidth={2.2} />
+              <span>Automation deep link ready</span>
             </span>
 
             {!status.notificationsGranted && (
@@ -265,14 +267,14 @@ function AutoCaptureControl() {
             ))}
           </div>
 
-          {/* Android 13+ Restricted Settings Guide */}
+          {/* Play-Protect-Safe Automation Setup Guide (Samsung Routines / MacroDroid / Share) */}
           <div className="rounded-xl border border-line bg-raised/70 p-2.5 space-y-2">
             <button
               type="button"
               onClick={() => setGuideOpen((v) => !v)}
               className="flex w-full items-center justify-between text-xs font-semibold text-text"
             >
-              <span>Android 13+ setup guide (Restricted settings)</span>
+              <span>How to auto-log SMS via Routines or MacroDroid</span>
               <ChevronDown
                 className={`h-4 w-4 text-muted transition-transform ${guideOpen ? 'rotate-180' : ''}`}
                 strokeWidth={2}
@@ -282,31 +284,22 @@ function AutoCaptureControl() {
             {guideOpen && (
               <div className="space-y-2 pt-1 text-[11px] text-muted leading-relaxed">
                 <p>
-                  <strong className="text-text">1.</strong> If Android greys out Munshi in Notification Access, tap{' '}
-                  <strong className="text-text">App Info</strong> below → tap the{' '}
-                  <strong className="text-text">⋮ menu</strong> (top-right) →{' '}
-                  <strong className="text-text">Allow restricted settings</strong>.
+                  <strong className="text-text">Instant zero-setup:</strong> Highlight or open any bank SMS / payment screenshot and tap{' '}
+                  <strong className="text-text">Share → Munshi</strong>, or tap <strong className="text-text">Paste SMS</strong> on the Add screen.
                 </p>
                 <p>
-                  <strong className="text-text">2.</strong> Tap <strong className="text-text">Notification Access</strong> below and enable{' '}
-                  <strong className="text-text">Munshi Auto-Detect Payments</strong>.
+                  <strong className="text-text">Automatic background queue:</strong> In <strong className="text-text">Samsung Modes &amp; Routines</strong> or{' '}
+                  <strong className="text-text">MacroDroid</strong>, trigger on UPI/bank notifications and open this URI with the notification text:
                 </p>
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-bg px-2.5 py-1.5 font-mono text-[10.5px] text-text">
+                  <span className="truncate">{automationUriTemplate}…</span>
                   <button
                     type="button"
-                    onClick={() => void AutoCapture.openAppInfoSettings()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-[11px] font-semibold text-text"
+                    onClick={() => void handleCopyAutomationUri()}
+                    className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-[10px] font-semibold text-on-accent shrink-0"
                   >
-                    <ExternalLink className="h-3 w-3 text-accent" strokeWidth={2} />
-                    <span>1. Open App Info</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void AutoCapture.openNotificationAccessSettings()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-[11px] font-semibold text-on-accent"
-                  >
-                    <ExternalLink className="h-3 w-3" strokeWidth={2} />
-                    <span>2. Allow Access</span>
+                    {copiedUri ? <Check className="h-3 w-3" strokeWidth={2.5} /> : <Copy className="h-3 w-3" strokeWidth={2} />}
+                    <span>{copiedUri ? 'Copied' : 'Copy URI'}</span>
                   </button>
                 </div>
               </div>

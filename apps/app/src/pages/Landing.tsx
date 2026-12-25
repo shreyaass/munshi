@@ -907,8 +907,8 @@ function AndroidLanding({
         <div className="grid grid-cols-2 gap-2.5 w-full pt-1 text-left">
           <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
             <Bell className="h-4 w-4 text-income" strokeWidth={2} />
-            <div className="text-xs font-semibold text-text leading-tight">Auto SMS &amp; UPI</div>
-            <div className="text-[11px] text-muted leading-tight">Opt-in + 9 PM Deck</div>
+            <div className="text-xs font-semibold text-text leading-tight">SMS &amp; 9 PM Deck</div>
+            <div className="text-[11px] text-muted leading-tight">Share, Paste &amp; Routines</div>
           </div>
 
           <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
@@ -1584,14 +1584,14 @@ export function Landing() {
                   Widgets, Auto-Detect &amp; PDF Import
                 </h3>
                 <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  Release-signed APK with <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, opt-in <strong className="text-text font-medium">Auto SMS/UPI alerts + 9 PM Deck</strong>, Voice, Share-to-Scan, and PDF/XLSX import.
+                  Release-signed APK with <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, <strong className="text-text font-medium">Share / Paste SMS + 9 PM Deck</strong>, Samsung Routines automation, Voice, Share-to-Scan, and PDF/XLSX import.
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
-                    Signed Release v1.1.0
+                    Signed Release v1.2.0
                   </span>
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
-                    Chrome PWA also works
+                    Play-Protect Safe
                   </span>
                 </div>
               </div>

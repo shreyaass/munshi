@@ -36,5 +36,5 @@ Simply say what you spent (like "Spent 180 on filter coffee from HDFC") and Muns
 ## 10 | Upload bank statements | icon:upload_file | anim:history
 Upload your CSV, Excel, or PDF bank statement from your phone or computer to review missed transactions, skip duplicates, and log them in one go.
 
-## 11 | Auto-read bank SMS & alerts | icon:notifications_active | anim:scan
-On Android, Munshi can watch payment and bank SMS notifications locally on your phone and queue them for 1-tap confirmation or a calm 9 PM catch-up.
+## 11 | Log SMS alerts & 9 PM Catch-Up | icon:notifications_active | anim:scan
+Share or paste any bank SMS to auto-fill entries in one tap, connect Samsung Routines / MacroDroid (`munshi://log`), and review detections in a calm 9 PM Catch-Up Deck.
