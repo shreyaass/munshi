@@ -547,7 +547,7 @@ function SetupGuideButton({ className }: { className: string }) {
 
   return (
     <a
-      href="https://github.com/shreyaass/munshi#readme"
+      href="https://github.com/shreyaass/munshi#5-minute-setup-guide"
       target="_blank"
       rel="noopener noreferrer"
       onMouseEnter={replay}
@@ -555,7 +555,7 @@ function SetupGuideButton({ className }: { className: string }) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         trigger(() => {
-          window.open('https://github.com/shreyaass/munshi#readme', '_blank', 'noopener,noreferrer');
+          window.open('https://github.com/shreyaass/munshi#5-minute-setup-guide', '_blank', 'noopener,noreferrer');
         });
       }}
       className={className}
@@ -1588,7 +1588,7 @@ export function Landing() {
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
-                    Signed Release v1.2.0
+                    Signed Release v1.2.1
                   </span>
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
                     Play-Protect Safe

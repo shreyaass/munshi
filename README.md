@@ -21,7 +21,7 @@
 
 | Resource | Link | Description |
 |---|---|---|
-| **Android App** | [**Download Signed Munshi APK (`munshi-app-release.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) | Play-Protect-safe signed release Android APK (`v1.2.0`) with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, `munshi://log` automation deep link, and 9 PM Catch-Up Deck. |
+| **Android App** | [**Download Signed Munshi APK (`munshi-app-release.apk`)**](https://github.com/shreyaass/munshi/releases/latest/download/munshi-app-release.apk) | Play-Protect-safe signed release Android APK (`v1.2.1`) with `4×3`, `4×2`, `2×2` Home Widgets, `<100ms` Quick-Add overlay, Share-to-Scan ML Kit OCR, live voice pitch waves, `munshi://log` automation deep link, and 9 PM Catch-Up Deck. |
 | **Web App / PWA (Cloudflare)** | [**Launch Live Web App (`munshi.shreyaas.workers.dev`)**](https://munshi.shreyaas.workers.dev/) | Primary PWA host for Chrome, Safari (iPhone *Add to Home Screen*), & Desktop (*Install App*). Full root-scope shortcuts (`Expense`, `Income`, `Scan`, `Voice`), Web Share Target, `Ctrl+V` screenshot paste, CSV/XLSX/PDF statement import, and `'n'` quick-add hotkey. |
 | **Landing Page** | [**View Landing Showcase (`#/landing`)**](https://munshi.shreyaas.workers.dev/#/landing) | Editorial showcase with interactive feature explorer, iPhone / Android / Desktop cards, and setup triggers. |
 | **Interactive Tour** | [**5-Step Guided Setup Tour (`#/tour`)**](https://munshi.shreyaas.workers.dev/#/tour) | Walkthrough with 1-click copy cards for all 3 script files, Google permission guide, and live connection check. |

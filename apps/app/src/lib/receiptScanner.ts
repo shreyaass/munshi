@@ -29,13 +29,97 @@ export const PWA_SHARE_CACHE = 'munshi-shared-receipt-v1';
 export const PWA_SHARE_IMAGE_KEY = '/__shared-receipt-image';
 export const PWA_SHARE_TEXT_KEY = '/__shared-receipt-text';
 
+/**
+ * Normalizes a payment screenshot on an offscreen canvas so Tesseract reads
+ * light-mode and dark-mode UPI screens accurately (auto-inverts dark backgrounds,
+ * boosts contrast, and upscales small screenshots).
+ */
+async function preprocessReceiptCanvas(
+  fileOrBlob: Blob,
+  opts: { topCropRatio?: number; threshold?: boolean } = {},
+): Promise<HTMLCanvasElement | null> {
+  if (typeof document === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+  let bitmap: ImageBitmap | null = null;
+  try {
+    bitmap = await createImageBitmap(fileOrBlob);
+    const cropHeight = opts.topCropRatio
+      ? Math.max(120, Math.round(bitmap.height * opts.topCropRatio))
+      : bitmap.height;
+    const minTargetWidth = opts.topCropRatio ? 1400 : 1100;
+    const scale = bitmap.width < minTargetWidth ? Math.min(2.6, minTargetWidth / bitmap.width) : 1;
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(cropHeight * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+
+    ctx.drawImage(bitmap, 0, 0, bitmap.width, cropHeight, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    const data = img.data;
+
+    // Sample pixel luminance to detect dark-mode screenshots (GPay/PhonePe/Paytm dark UI)
+    let sumLuma = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      sumLuma += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      count++;
+    }
+    const isDarkBg = count > 0 && sumLuma / count < 128;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (isDarkBg) luma = 255 - luma;
+      // Gentle S-curve contrast boost (or crisp binary threshold for fallback hero pass)
+      if (opts.threshold) {
+        luma = luma > 165 ? 255 : 0;
+      } else {
+        luma = Math.max(0, Math.min(255, (luma - 128) * 1.38 + 128));
+      }
+      data[i] = luma;
+      data[i + 1] = luma;
+      data[i + 2] = luma;
+      data[i + 3] = 255;
+    }
+
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  } catch {
+    return null;
+  } finally {
+    bitmap?.close();
+  }
+}
+
 /** Runs free, offline OCR in the browser/PWA via lazy-loaded tesseract.js WASM. */
 export async function recognizeReceiptImage(fileOrBlob: Blob): Promise<string> {
   const { createWorker } = await import('tesseract.js');
   const worker = await createWorker('eng');
   try {
-    const result = await worker.recognize(fileOrBlob);
-    return result.data.text ?? '';
+    const normalizedCanvas = await preprocessReceiptCanvas(fileOrBlob);
+    const primaryRes = await worker.recognize(normalizedCanvas ?? fileOrBlob);
+    const primaryText = primaryRes.data.text ?? '';
+
+    // If first pass caught payee/labels but missed the amount (common when giant ₹180 is light-on-dark
+    // or segmented strangely), run a fast binarized top-half pass and prepend its lines.
+    const quickCheck = parseReceiptText(primaryText);
+    if (!quickCheck.amountPaise) {
+      const topHeroCanvas = await preprocessReceiptCanvas(fileOrBlob, {
+        topCropRatio: 0.55,
+        threshold: true,
+      });
+      if (topHeroCanvas) {
+        const heroRes = await worker.recognize(topHeroCanvas);
+        const heroText = (heroRes.data.text ?? '').trim();
+        if (heroText) {
+          return `${heroText}\n${primaryText}`;
+        }
+      }
+    }
+
+    return primaryText;
   } finally {
     await worker.terminate();
   }

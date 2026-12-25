@@ -136,44 +136,149 @@ function extractDate(text: string): string | null {
   return null;
 }
 
-function extractAmountPaise(lines: string[], text: string): number | null {
-  // Priority 1: Number directly inline or on the line after "Amount" / "Transfer Amount" / "Amt"
+const CUR_PREFIX_RE = /^(?:₹|rss?\.?|res?\.?|inr|¥|€|£|\?|~|[ztfr])\s+/i;
+const CUR_SYMBOL_OR_LOOKALIKE_RE = /(?:₹|rss?\.?|res?\.?|inr|¥|€|£|\?)/gi;
+const ID_CONTEXT_LINE_RE =
+  /\b(?:upi\s+(?:transaction|ref(?:erence)?)|google\s+transaction|transaction\s+(?:id|ref)|ref(?:erence)?\s*(?:no|id)?|utr|rrn|order\s*id|approval|account|a\/?c|acct|phone|mobile|time|date)\b/i;
+
+function normalizeOcrAmountToken(raw: string): string {
+  return raw
+    .replace(/,\s+/g, ',')
+    .replace(/\s+\./g, '.')
+    .replace(/\.\s+/g, '.')
+    .trim();
+}
+
+function parsePlausibleRupeeAmount(raw: string): number | null {
+  const cleaned = normalizeOcrAmountToken(raw)
+    .replace(CUR_PREFIX_RE, '')
+    .replace(/^[₹¥€£?~]/, '')
+    .trim();
+  const match = cleaned.match(/^(\d[\d,]*(?:\.\d{1,2})?)$/);
+  if (!match) return null;
+  const intPart = match[1].replace(/,/g, '').split('.')[0];
+  if (intPart.length > 7) return null;
+  const paise = parseToPaise(match[1]);
+  if (!paise || paise <= 0 || paise >= 100_00_00_000) return null;
+  return paise;
+}
+
+function isStandaloneCurrencyGlyphLine(line: string): boolean {
+  return /^[^\w\d₹¥€£?]*[₹¥€£?][^\w\d]*$/u.test(line) || /^(?:rs\.?|inr)$/i.test(line);
+}
+
+function extractAmountPaise(
+  lines: string[],
+  text: string,
+  last4Hint: string | null = null,
+): number | null {
+  // Priority 1: Number directly inline or on the line after "Amount" / "Transfer Amount" / "Paid" / "Received"
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^(?:(?:transfer|transaction)\s+)?amount\b[:\-\s]*$/i.test(line) && i + 1 < lines.length) {
-      const next = lines[i + 1].replace(/^(?:₹|rss?\.?|inr)\s*/i, '').trim();
-      const paise = parseToPaise(next);
-      if (paise && paise > 0 && paise < 100_00_00_000) return paise;
+    if (/^(?:(?:transfer|transaction|total)\s+)?(?:amount|amt)\b[:\-\s]*$/i.test(line) && i + 1 < lines.length) {
+      const paise = parsePlausibleRupeeAmount(lines[i + 1]);
+      if (paise) return paise;
     }
     const inlineAmount = line.match(
-      /\b(?:(?:transfer|transaction)\s+)?(?:amount|amt)\b[:\-\s]*(?:₹|rss?\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+      /\b(?:(?:transfer|transaction|total)\s+)?(?:amount|amt)\b[:\-\s]*(?:₹|rss?\.?|res?\.?|inr|¥|€|£|\?)?\s*([\d, ]+(?:\.\d{1,2})?)/i,
     );
     if (inlineAmount) {
-      const paise = parseToPaise(inlineAmount[1]);
-      if (paise && paise > 0 && paise < 100_00_00_000) return paise;
+      const paise = parsePlausibleRupeeAmount(inlineAmount[1]);
+      if (paise) return paise;
     }
   }
 
-  // Priority 2: Explicit currency-prefixed number (₹ / Rs / Rss / INR), avoiding balance tails ("Avl Bal: Rs ...")
-  const withoutBalance = text.replace(/\b(?:avbl|avl|available)?\s*bal(?:ance)?\s*[:\-]?\s*(?:₹|rss?\.?|inr)?\s*[\d,]+(?:\.\d{1,2})?/gi, '');
-  const currencyRegex = /(?:₹|rss?\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+  // Priority 2a: Explicit currency or common Tesseract ₹-lookalike (₹, Rs, INR, ¥, €, £, ?)
+  const withoutBalance = text.replace(
+    /\b(?:avbl|avl|available)?\s*bal(?:ance)?\s*[:\-]?\s*(?:₹|rss?\.?|res?\.?|inr|¥|€|£|\?)?\s*[\d, ]+(?:\.\d{1,2})?/gi,
+    '',
+  );
+  const currencyRegex = new RegExp(
+    `${CUR_SYMBOL_OR_LOOKALIKE_RE.source}\\s*([\\d,]+(?:\\s*\\.\\s*\\d{1,2})?)`,
+    'gi',
+  );
   for (const m of withoutBalance.matchAll(currencyRegex)) {
-    const paise = parseToPaise(m[1]);
-    if (paise && paise > 0 && m[1].replace(/,/g, '').split('.')[0].length <= 8) {
-      return paise;
+    const paise = parsePlausibleRupeeAmount(m[1]);
+    if (paise) return paise;
+  }
+
+  // Priority 2b: Standalone currency symbol on line i followed immediately by number on line i+1,
+  // OR line starting with single OCR Rupee-lookalike letter ("Z 450", "R 1,250", "F 299", "t 180")
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (isStandaloneCurrencyGlyphLine(line) && i + 1 < lines.length) {
+      const paise = parsePlausibleRupeeAmount(lines[i + 1]);
+      if (paise) return paise;
+    }
+    const lookalikeLine = line.match(
+      /^[ztfr]\s*([\d,]+(?:\.\d{1,2})?)$/i,
+    );
+    if (lookalikeLine) {
+      const candidateRaw = lookalikeLine[1];
+      if (candidateRaw.includes(',') || candidateRaw.includes('.') || candidateRaw.length <= 5) {
+        const paise = parsePlausibleRupeeAmount(candidateRaw);
+        if (paise) return paise;
+      }
     }
   }
 
-  // Priority 3: Standalone line with formatted number + decimals (e.g. "10,000.00")
-  for (const line of lines) {
-    const standalone = line.match(/^([\d,]+\.\d{2})$/);
-    if (standalone) {
-      const paise = parseToPaise(standalone[1]);
-      if (paise && paise > 0) return paise;
+  // Priority 3: Standalone line with formatted number + decimals or Indian comma grouping (e.g. "10,000.00" or "2,907")
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const prev = i > 0 ? lines[i - 1] : '';
+    if (ID_CONTEXT_LINE_RE.test(prev)) continue;
+    const formatted = line.match(/^(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|[\d,]+\.\d{2})$/);
+    if (formatted) {
+      const paise = parsePlausibleRupeeAmount(formatted[1]);
+      if (paise) return paise;
     }
   }
 
-  return null;
+  // Priority 4: Contextual clean integer fallback (e.g., GPay/PhonePe hero "180" when OCR dropped ₹ entirely)
+  const UPI_HERO_ANCHOR_RE =
+    /^(?:paid(?:\s+to)?|received(?:\s+from)?|from\s+.+|to\s+.+|completed|transaction\s+successful|transfer\s+successful|payment\s+successful|paid\s+successfully|pay\s+again|✓|✔)$/i;
+
+  let bestPaise: number | null = null;
+  let bestScore = -1;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const numMatch = line.match(/^(\d{1,6}(?:\.\d{1,2})?)$/);
+    if (!numMatch) continue;
+
+    const rawToken = numMatch[1];
+    if (last4Hint && rawToken === last4Hint) continue;
+
+    const prev = i > 0 ? lines[i - 1] : '';
+    const next = i + 1 < lines.length ? lines[i + 1] : '';
+    const nearWindow = lines.slice(Math.max(0, i - 2), Math.min(lines.length, i + 3));
+    const hasHeroAnchor = nearWindow.some((w) => UPI_HERO_ANCHOR_RE.test(w));
+
+    // Skip reference/account numbers and date years unless directly next to a payment hero anchor
+    if (ID_CONTEXT_LINE_RE.test(prev)) continue;
+    const intVal = Number(rawToken.split('.')[0]);
+    if (/^(?:19\d{2}|20\d{2})$/.test(rawToken) && !hasHeroAnchor) continue;
+    if (intVal <= 0 || intVal > 500_000) continue;
+
+    // Require at least some receipt context (hero anchor OR early position before ID lines)
+    if (!hasHeroAnchor && i > 5) continue;
+
+    let score = 0;
+    if (UPI_HERO_ANCHOR_RE.test(prev) || UPI_HERO_ANCHOR_RE.test(next)) score += 4;
+    else if (hasHeroAnchor) score += 2;
+    if (i <= 4) score += 2;
+    if (rawToken.includes('.')) score += 1;
+
+    if (score > bestScore) {
+      const paise = parsePlausibleRupeeAmount(rawToken);
+      if (paise) {
+        bestScore = score;
+        bestPaise = paise;
+      }
+    }
+  }
+
+  return bestPaise;
 }
 
 function extractReferenceId(lines: string[], text: string): string | null {
@@ -413,11 +518,11 @@ export function parseReceiptText(
 
   const direction: 'expense' | 'income' = hasStrongIncome && !hasStrongExpense ? 'income' : 'expense';
 
-  const amountPaise = extractAmountPaise(lines, normalized);
+  const { bankHint, last4Hint } = extractBankAndLast4(normalized);
+  const amountPaise = extractAmountPaise(lines, normalized, last4Hint);
   const date = extractDate(normalized);
   const payee = extractPayee(lines, normalized, direction);
   const referenceId = extractReferenceId(lines, normalized);
-  const { bankHint, last4Hint } = extractBankAndLast4(normalized);
   const matchedAccountId = matchAccount(accounts, bankHint, last4Hint);
 
   const noteParts: string[] = [];

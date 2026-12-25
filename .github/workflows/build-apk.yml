@@ -96,10 +96,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.2.0 munshi-app-release.apk --clobber || \
-          gh release create v1.2.0 munshi-app-release.apk \
-            --title "Munshi Android App v1.2.0" \
-            --notes "Munshi v1.2.0 Play-Protect-safe signed release APK with munshi://log automation deep link, Catch-Up Deck, Share-to-Scan, Paste SMS, Bank Statement CSV/XLSX/PDF import, Voice, Home Widgets, and In-App Auto-Updates." \
+          gh release upload v1.2.1 munshi-app-release.apk --clobber || \
+          gh release create v1.2.1 munshi-app-release.apk \
+            --title "Munshi Android App v1.2.1" \
+            --notes "Munshi v1.2.1 Play-Protect-safe signed release APK: fixes receipt OCR amount extraction when currency symbols are dropped or garbled, points Setup Guide directly to the 5-Minute Setup Guide, and preserves munshi://log automation deep link, Catch-Up Deck, Share-to-Scan, Paste SMS, Bank Statement CSV/XLSX/PDF import, Voice, Home Widgets, and In-App Auto-Updates." \
             --latest
 
   build-site:

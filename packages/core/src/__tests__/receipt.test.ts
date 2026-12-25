@@ -202,4 +202,51 @@ describe('parseReceiptText', () => {
     expect(res.referenceId).toBe('629911223344');
     expect(res.date).toBe('2026-11-28');
   });
+
+  it('recovers amount when Tesseract OCR garbles or drops the Rupee symbol on UPI screenshots', () => {
+    const droppedRupeeHero = `
+      180
+      Paid to
+      Tea Post Cafe
+      Completed
+      25 Dec 2026, 4:10 pm
+      HDFC Bank 7310
+      UPI transaction ID
+      633111085986
+    `;
+    const res1 = parseReceiptText(droppedRupeeHero, ACCOUNTS);
+    expect(res1.amountPaise).toBe(18000);
+    expect(res1.payee).toBe('Tea Post Cafe');
+
+    const garbledRupee = `
+      ¥ 2,907
+      Paid to
+      SARVESH VIDYANAND GADHAVE
+      26 November 2026
+    `;
+    const res2 = parseReceiptText(garbledRupee, ACCOUNTS);
+    expect(res2.amountPaise).toBe(290700);
+    expect(res2.payee).toBe('SARVESH VIDYANAND GADHAVE');
+
+    const splitRupeeLine = `
+      Paid to
+      Blue Tokai Coffee
+      ₹
+      340.50
+      Completed
+    `;
+    const res3 = parseReceiptText(splitRupeeLine, ACCOUNTS);
+    expect(res3.amountPaise).toBe(34050);
+    expect(res3.payee).toBe('Blue Tokai Coffee');
+
+    const zPrefixGarble = `
+      Z 450
+      To
+      Metro Mart
+      Completed
+    `;
+    const res4 = parseReceiptText(zPrefixGarble, ACCOUNTS);
+    expect(res4.amountPaise).toBe(45000);
+    expect(res4.payee).toBe('Metro Mart');
+  });
 });
