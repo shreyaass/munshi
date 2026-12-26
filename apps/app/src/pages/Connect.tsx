@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { parseConnectInput } from '@em/core';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
@@ -112,7 +113,9 @@ export function Connect() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/landing', { replace: true })}
+            onClick={() =>
+              navigate(Capacitor.isNativePlatform() ? '/tour' : '/landing', { replace: true })
+            }
             className="rounded-xl border border-line bg-raised px-4 py-3 text-xs sm:text-sm font-medium text-text hover:bg-surface transition cursor-pointer"
           >
             Back

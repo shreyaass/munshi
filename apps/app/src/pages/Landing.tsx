@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, FileSpreadsheet, LayoutGrid, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { FluidWaterLayer } from '../components/GoalCard';
 import { Icon, type IconName } from '../components/Icon';
 import { FeatureExplorer, SectionDivider } from '../components/LandingFeatures';
@@ -839,145 +838,6 @@ function HowItWorksButton({
   );
 }
 
-function AndroidLanding({
-  resolved,
-  onToggleTheme,
-  onNavigate,
-}: {
-  resolved: 'light' | 'dark';
-  onToggleTheme: () => void;
-  onNavigate: (to: string) => void;
-}) {
-  const [replayKey, setReplayKey] = useState(0);
-
-  return (
-    <div className="relative min-h-dvh bg-bg text-text flex flex-col justify-between overflow-x-hidden transition-colors duration-300 px-5 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)]">
-      {/* Ambient Kaala Bahi backdrop */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10 select-none" aria-hidden="true">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle_at_center,rgba(169,95,50,0.42)_0%,transparent_68%)] dark:bg-[radial-gradient(circle_at_center,rgba(200,164,92,0.42)_0%,transparent_68%)] blur-[85px]" />
-      </div>
-
-      {/* Top minimal bar */}
-      <header className="mx-auto flex w-full max-w-md items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          <span className="h-1.5 w-1.5 rounded-full bg-income" />
-          Android · Signed Release
-        </span>
-
-        <button
-          type="button"
-          onClick={() => {
-            sound.play('click');
-            onToggleTheme();
-          }}
-          aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface/80 text-accent shadow-sm active:scale-95 transition cursor-pointer"
-        >
-          {resolved === 'dark' ? (
-            <Sun className="h-4 w-4" strokeWidth={2} />
-          ) : (
-            <Moon className="h-4 w-4" strokeWidth={2} />
-          )}
-        </button>
-      </header>
-
-      {/* Center Welcome Hero */}
-      <main className="mx-auto flex w-full max-w-md flex-col items-center text-center my-auto py-6 space-y-6">
-        <button
-          type="button"
-          onClick={() => setReplayKey((k) => k + 1)}
-          aria-label="Replay Munshi logo animation"
-          className="relative flex items-center justify-center rounded-3xl p-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <Logo key={replayKey} mode="reveal" className="h-24 w-24" />
-        </button>
-
-        <div className="space-y-2">
-          <h1 className="font-display text-3xl font-medium tracking-tight text-text leading-tight">
-            Welcome to <span className="text-accent">Munshi</span>
-          </h1>
-          <p className="text-sm text-muted leading-relaxed max-w-xs mx-auto">
-            Your private Kaala Bahi ledger synced directly to your own Google Sheet — zero central servers, zero logins.
-          </p>
-        </div>
-
-        {/* 4 Updated Android Feature Cards */}
-        <div className="grid grid-cols-2 gap-2.5 w-full pt-1 text-left">
-          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
-            <Bell className="h-4 w-4 text-income" strokeWidth={2} />
-            <div className="text-xs font-semibold text-text leading-tight">SMS &amp; 9 PM Deck</div>
-            <div className="text-[11px] text-muted leading-tight">Share, Paste &amp; Routines</div>
-          </div>
-
-          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
-            <FileSpreadsheet className="h-4 w-4 text-accent" strokeWidth={2} />
-            <div className="text-xs font-semibold text-text leading-tight">PDF &amp; CSV Sync</div>
-            <div className="text-[11px] text-muted leading-tight">Password-safe import</div>
-          </div>
-
-          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
-            <LayoutGrid className="h-4 w-4 text-accent" strokeWidth={2} />
-            <div className="text-xs font-semibold text-text leading-tight">Widgets &amp; Voice</div>
-            <div className="text-[11px] text-muted leading-tight">Share-to-Scan OCR</div>
-          </div>
-
-          <div className="rounded-2xl border border-line bg-surface/85 px-3.5 py-3 space-y-1">
-            <ShieldCheck className="h-4 w-4 text-income" strokeWidth={2} />
-            <div className="text-xs font-semibold text-text leading-tight">100% On-Device</div>
-            <div className="text-[11px] text-muted leading-tight">Offline ready · Your Sheet</div>
-          </div>
-        </div>
-      </main>
-
-      {/* Primary Action + Quick Shortcut Footer */}
-      <footer className="mx-auto w-full max-w-md space-y-3">
-        <GetStartedCoinButton
-          label="Get Started · 5-Min Setup Tour"
-          onNavigate={() => onNavigate('/tour')}
-          coinSize={20}
-          className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-sm font-semibold text-on-accent shadow-xl shadow-accent/25 active:scale-[0.98] transition-all cursor-pointer"
-        />
-
-        <div className="flex items-center justify-between px-1 text-[11px] text-muted">
-          <button
-            type="button"
-            onClick={() => {
-              sound.play('click');
-              onNavigate('/tour?step=5');
-            }}
-            className="underline underline-offset-2 hover:text-accent transition-colors"
-          >
-            Already have a Sheet URL? Quick connect
-          </button>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                sound.play('click');
-                onNavigate('/privacy');
-              }}
-              className="hover:text-text transition-colors"
-            >
-              Privacy
-            </button>
-            <span className="opacity-40">·</span>
-            <button
-              type="button"
-              onClick={() => {
-                sound.play('click');
-                onNavigate('/terms');
-              }}
-              className="hover:text-text transition-colors"
-            >
-              Terms
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
 export function Landing() {
   const navigate = useNavigate();
   const { resolved, setMode } = useTheme();
@@ -1003,15 +863,9 @@ export function Landing() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  // Android APK users already installed the app — show the concise post-install welcome
+  // Android APK users already installed the app — go straight to the 3-step setup
   if (isNative) {
-    return (
-      <AndroidLanding
-        resolved={resolved}
-        onToggleTheme={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
-        onNavigate={(to) => navigate(to)}
-      />
-    );
+    return <Navigate to="/tour" replace />;
   }
 
   const togglePlay = () => {
@@ -1586,7 +1440,7 @@ export function Landing() {
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
-                    Signed Release v1.3.0
+                    Signed Release v1.3.1
                   </span>
                   <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
                     Play-Protect Safe

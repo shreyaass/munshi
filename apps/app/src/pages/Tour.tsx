@@ -570,10 +570,14 @@ export function Tour() {
             type="button"
             onClick={() => {
               sound.play('click');
-              navigate('/landing');
+              if (Capacitor.isNativePlatform()) {
+                goToStep(0);
+              } else {
+                navigate('/landing');
+              }
             }}
             className="flex items-center gap-3 pb-10 select-none group text-left cursor-pointer"
-            title="Return to landing page"
+            title={Capacitor.isNativePlatform() ? 'Step 1 of setup' : 'Return to landing page'}
           >
             <Logo className="h-9 w-9 shrink-0 group-hover:scale-105 transition-transform" />
             <span className="font-display text-xl font-semibold tracking-tight text-text group-hover:text-accent transition-colors">
@@ -649,10 +653,14 @@ export function Tour() {
             type="button"
             onClick={() => {
               sound.play('click');
-              navigate('/landing');
+              if (Capacitor.isNativePlatform()) {
+                goToStep(0);
+              } else {
+                navigate('/landing');
+              }
             }}
             className="flex items-center gap-2 select-none md:hidden"
-            title="Return to landing page"
+            title={Capacitor.isNativePlatform() ? 'Step 1 of setup' : 'Return to landing page'}
           >
             <Logo className="h-7 w-7" />
             <span className="font-display text-base font-semibold text-text">Munshi</span>

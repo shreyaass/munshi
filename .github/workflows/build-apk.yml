@@ -96,10 +96,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.3.0 munshi-app-release.apk --clobber || \
-          gh release create v1.3.0 munshi-app-release.apk \
-            --title "Munshi Android App v1.3.0" \
-            --notes "Munshi v1.3.0: Streamlined 3-step onboarding with single-file Apps Script, offline QR pairing & munshi://connect 1-tap connect, Android Chrome opener for Google Sheets, plus receipt OCR amount recovery, Catch-Up Deck, Share-to-Scan, Bank Statement CSV/XLSX/PDF import, Voice, and Home Widgets." \
+          gh release upload v1.3.1 munshi-app-release.apk --clobber || \
+          gh release create v1.3.1 munshi-app-release.apk \
+            --title "Munshi Android App v1.3.1" \
+            --notes "Munshi v1.3.1: Android APK now launches straight from the Bahi Reveal startup animation into the 3-step Setup Tour (skipping web landing screens), with 1-file Apps Script, offline QR & munshi://connect 1-tap connect, Android Chrome opener for Sheets, and all receipt/statement/widget features." \
             --latest
 
   build-site:

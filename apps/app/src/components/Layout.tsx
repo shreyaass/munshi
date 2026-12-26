@@ -289,7 +289,7 @@ export function Layout() {
     };
   }, [conn, refreshCaptures]);
 
-  if (!conn) return <Navigate to="/landing" replace />;
+  if (!conn) return <Navigate to={Capacitor.isNativePlatform() ? '/tour' : '/landing'} replace />;
   if (ready && onboarded !== '1' && noAccounts) return <Navigate to="/welcome" replace />;
 
   // Prevent flashing the main app / Add screen before the initial sheet sync decides
