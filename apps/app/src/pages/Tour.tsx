@@ -22,7 +22,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import { parseConnectInput } from '@em/core';
@@ -903,7 +902,7 @@ export function Tour() {
                           </span>
                           {detectedBadge && (
                             <span className="inline-flex items-center gap-1 text-income normal-case tracking-normal">
-                              <Sparkles className="h-3 w-3" /> Detected URL &amp; Token
+                              <Check className="h-3 w-3" strokeWidth={2.4} /> Detected URL &amp; Token
                             </span>
                           )}
                         </span>

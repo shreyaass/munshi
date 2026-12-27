@@ -12,6 +12,7 @@ import {
   type Row,
 } from '@em/core';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { HistoryFiltersSheet } from '../components/HistoryFilters';
 import { softDelete, useMetaValue, useTabRows, useTransactions } from '../lib/repo';
 import { asNumber, asString, rowDate, type Tx } from '../lib/analytics';
@@ -27,16 +28,6 @@ import { useSync } from '../lib/SyncProvider';
 import { sound } from '../lib/sound';
 
 type Tab = 'Expenses' | 'Income';
-
-function categoryIcon(name: string): Parameters<typeof Icon>[0]['name'] {
-  const n = name.toLowerCase();
-  if (n.includes('food') || n.includes('dining') || n.includes('restaurant') || n.includes('eat') || n.includes('swiggy') || n.includes('zomato')) return 'restaurant';
-  if (n.includes('grocer') || n.includes('shop') || n.includes('market') || n.includes('basket')) return 'shopping_basket';
-  if (n.includes('transport') || n.includes('travel') || n.includes('train') || n.includes('commute') || n.includes('bus') || n.includes('metro') || n.includes('fuel')) return 'train';
-  if (n.includes('bill') || n.includes('utilit') || n.includes('electric') || n.includes('broadband') || n.includes('phone') || n.includes('internet')) return 'receipt_long';
-  if (n.includes('income') || n.includes('work') || n.includes('freelance') || n.includes('salary') || n.includes('consult')) return 'work';
-  return 'receipt_long';
-}
 
 interface TxRowProps {
   tx: Tx;
@@ -63,7 +54,7 @@ function TxRow({ tx, categoryMap, locale, currency, showDate, onSelect, isLast }
     .join(' · ');
 
   const iconStr = asString(category?.icon);
-  const isEmoji = iconStr.length > 0 && iconStr.codePointAt(0)! > 127;
+  const catName = asString(category?.name);
 
   return (
     <li className={!isLast ? 'border-b border-line/60' : ''}>
@@ -72,12 +63,13 @@ function TxRow({ tx, categoryMap, locale, currency, showDate, onSelect, isLast }
         onClick={onSelect}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition active:bg-raised"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-base">
-          {isEmoji ? (
-            <span>{iconStr}</span>
-          ) : (
-            <Icon name="receipt_long" className="h-[18px] w-[18px] text-muted" />
-          )}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised">
+          <CategoryIcon
+            icon={iconStr}
+            name={catName}
+            size={17}
+            className={isExpense ? 'text-accent' : 'text-income'}
+          />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-text">
@@ -300,8 +292,8 @@ export function History() {
         </div>
         <button
           type="button"
-          onClick={() => setFiltersOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-text transition hover:bg-raised active:scale-[0.99]"
+          onClick={() => { sound.play('click'); setFiltersOpen(true); }}
+          className="glass-control flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-text transition active:scale-[0.99]"
         >
           <Icon name="tune" size={16} />
           <span>Filters</span>
@@ -314,22 +306,22 @@ export function History() {
       </div>
 
       {/* Top Metrics Row */}
-      <div className="grid grid-cols-3 gap-3 md:gap-5">
-        <div className="rounded-[16px] border border-line bg-surface p-4 md:p-5 flex flex-col justify-between">
+      <div className="grid grid-cols-3 gap-2.5 md:gap-5">
+        <div className="tactile-card rounded-[16px] border border-line bg-surface p-3.5 md:p-5 flex flex-col justify-between" data-ripple="true">
           <p className="text-[10px] md:text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Spent</p>
-          <p className="money mt-1 text-xl md:text-3xl font-medium text-text tabular">
+          <p className="money mt-1 text-lg sm:text-xl md:text-3xl font-medium text-text tabular whitespace-nowrap">
             {formatPaise(totals.spent, locale, currency, { decimals: false })}
           </p>
         </div>
-        <div className="rounded-[16px] border border-line bg-surface p-4 md:p-5 flex flex-col justify-between">
+        <div className="tactile-card rounded-[16px] border border-line bg-surface p-3.5 md:p-5 flex flex-col justify-between" data-ripple="true">
           <p className="text-[10px] md:text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Received</p>
-          <p className="money mt-1 text-xl md:text-3xl font-medium text-income tabular">
+          <p className="money mt-1 text-lg sm:text-xl md:text-3xl font-medium text-income tabular whitespace-nowrap">
             + {formatPaise(totals.earned, locale, currency, { decimals: false })}
           </p>
         </div>
-        <div className="rounded-[16px] border border-line bg-surface p-4 md:p-5 flex flex-col justify-between">
+        <div className="tactile-card rounded-[16px] border border-line bg-surface p-3.5 md:p-5 flex flex-col justify-between" data-ripple="true">
           <p className="text-[10px] md:text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Entries</p>
-          <p className="money mt-1 text-xl md:text-3xl font-medium text-text tabular">
+          <p className="money mt-1 text-lg sm:text-xl md:text-3xl font-medium text-text tabular whitespace-nowrap">
             {filtered.length}
           </p>
         </div>
@@ -337,19 +329,19 @@ export function History() {
 
       {/* Search + Mobile Filters row */}
       <div className="relative">
-        <Icon name="search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+        <Icon name="search" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search payee, note or category"
-          className="w-full rounded-[14px] border border-line bg-surface py-3 pl-11 pr-24 text-sm text-text placeholder:text-muted outline-none focus:border-accent"
+          className="w-full rounded-[14px] border border-line bg-surface py-3 pl-10 pr-14 md:pr-4 text-sm text-text placeholder:text-muted outline-none focus:border-accent"
         />
         {/* Mobile filter button (< md) */}
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 md:hidden">
           <button
             type="button"
-            onClick={() => setFiltersOpen(true)}
-            className="flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-xs text-muted"
+            onClick={() => { sound.play('click'); setFiltersOpen(true); }}
+            className="glass-control flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-muted hover:text-text"
           >
             <Icon name="tune" size={14} />
             {active > 0 && <span>{active}</span>}
@@ -364,9 +356,9 @@ export function History() {
             <button
               key={chip.key}
               type="button"
-              onClick={chip.clear}
+              onClick={() => { sound.play('click'); chip.clear(); }}
               aria-label={`Remove filter: ${chip.label}`}
-              className="flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-text"
+              className="glass-control flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-text"
             >
               {chip.label}
               <Icon name="close" size={12} className="text-muted" />
@@ -374,8 +366,8 @@ export function History() {
           ))}
           <button
             type="button"
-            onClick={clearEverything}
-            className="px-1 text-[11px] font-semibold text-accent"
+            onClick={() => { sound.play('click'); clearEverything(); }}
+            className="glass-control rounded-full px-2.5 py-1 text-[11px] font-semibold text-accent"
           >
             Clear
           </button>
@@ -416,8 +408,13 @@ export function History() {
                 >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
-                        <Icon name={categoryIcon(catName)} size={16} />
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised">
+                        <CategoryIcon
+                          icon={asString(cat?.icon)}
+                          name={catName}
+                          size={16}
+                          className={isExpense ? 'text-accent' : 'text-income'}
+                        />
                       </div>
                       <span className="font-medium text-text">{payeeName}</span>
                     </div>

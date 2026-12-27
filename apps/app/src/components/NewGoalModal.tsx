@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatPaise, goalMonthlyNeed, parseToPaise, todayISO } from '@em/core';
+import { ErrorBanner } from './ErrorBanner';
 import { Icon } from './Icon';
 import { resolveGoalIcon } from './GoalCard';
 import { CustomSelect } from './CustomSelect';
@@ -8,6 +9,7 @@ import { CustomDatePicker } from './CustomDatePicker';
 import { addGoal, setSpendingCap, useTabRows } from '../lib/repo';
 import { asBool, asNumber, asString } from '../lib/analytics';
 import { useSync } from '../lib/SyncProvider';
+import { sound } from '../lib/sound';
 
 interface NewGoalModalProps {
   open: boolean;
@@ -56,6 +58,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
   const [capLimitStr, setCapLimitStr] = useState('');
 
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const accountRows = useTabRows('Accounts');
   const categoryRows = useTabRows('Categories');
@@ -104,6 +107,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
       }
 
       setTab(defaultTab);
+      setError(null);
     }
   }, [open, liveGoals.length, savingsAccounts, accountRows, defaultTab, budgetRows]);
 
@@ -125,6 +129,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
   async function handleCreateGoal() {
     if (!canSaveGoal) return;
     setBusy(true);
+    setError(null);
     try {
       await addGoal({
         name: name.trim(),
@@ -137,6 +142,8 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
       });
       void syncNow();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create goal. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -145,6 +152,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
   async function handleCreateCap() {
     if (!canSaveCap) return;
     setBusy(true);
+    setError(null);
     try {
       await setSpendingCap({
         categoryId: capCategory,
@@ -152,6 +160,8 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
       });
       void syncNow();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save spending limit. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -174,30 +184,34 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="relative z-10 w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-[20px] border border-line bg-surface p-6 shadow-2xl"
+            className="relative z-10 flex w-full max-w-[440px] max-h-[85dvh] flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4">
+            {/* Sticky Header */}
+            <div className="shrink-0 flex items-center justify-between border-b border-line/60 px-6 pt-5 pb-4">
               <h2 className="font-display text-2xl font-medium text-text">New goal</h2>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition"
               >
                 <Icon name="close" size={18} />
               </button>
             </div>
 
+            {/* Scrollable Body */}
+            <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-4">
+
             {/* Top Choice Cards */}
             <div className="grid grid-cols-2 gap-3 pb-5">
               <button
                 type="button"
-                onClick={() => setTab('save')}
-                className={`flex flex-col text-left p-3.5 rounded-2xl border transition ${
+                onClick={() => { sound.play('click'); setTab('save'); }}
+                className={`tactile-card flex flex-col text-left p-3.5 rounded-2xl border transition ${
                   tab === 'save'
                     ? 'border-accent bg-accent/10 ring-1 ring-accent'
                     : 'border-line bg-raised/50 text-muted hover:border-line/80'
                 }`}
+                data-ripple="true"
               >
                 <Icon name="savings" size={22} className={tab === 'save' ? 'text-accent' : 'text-muted'} />
                 <p className="font-semibold text-xs text-text mt-2">Save for a goal</p>
@@ -206,12 +220,13 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
 
               <button
                 type="button"
-                onClick={() => setTab('cap')}
-                className={`flex flex-col text-left p-3.5 rounded-2xl border transition ${
+                onClick={() => { sound.play('click'); setTab('cap'); }}
+                className={`tactile-card flex flex-col text-left p-3.5 rounded-2xl border transition ${
                   tab === 'cap'
                     ? 'border-accent bg-accent/10 ring-1 ring-accent'
                     : 'border-line bg-raised/50 text-muted hover:border-line/80'
                 }`}
+                data-ripple="true"
               >
                 <Icon name="speed" size={22} className={tab === 'cap' ? 'text-accent' : 'text-muted'} />
                 <p className="font-semibold text-xs text-text mt-2">Limit spending</p>
@@ -235,6 +250,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
                         setIcon(detected);
                       }
                     }}
+                    onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     placeholder="e.g. Travel fund, Tech upgrade"
                     className="mt-1 w-full rounded-xl border border-line bg-raised px-4 py-2.5 text-sm text-text placeholder:text-muted outline-none focus:border-accent"
                   />
@@ -261,12 +277,12 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
                       <button
                         key={item.name}
                         type="button"
-                        onClick={() => setIcon(item.name)}
+                        onClick={() => { sound.play('click'); setIcon(item.name); }}
                         title={item.label}
-                        className={`h-9 w-9 rounded-xl flex items-center justify-center transition ${
+                        className={`glass-control h-9 w-9 rounded-xl flex items-center justify-center transition ${
                           icon === item.name
-                            ? 'bg-accent/25 border border-accent text-accent ring-1 ring-accent'
-                            : 'bg-raised border border-line/60 text-muted hover:text-text hover:bg-line/40'
+                            ? '!bg-accent/25 !border-accent !text-accent ring-1 ring-accent'
+                            : 'text-muted hover:text-text'
                         }`}
                       >
                         <Icon name={item.name} size={18} />
@@ -386,20 +402,6 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
                     </p>
                   </div>
                 )}
-
-                {/* Submit */}
-                <button
-                  type="button"
-                  onClick={handleCreateGoal}
-                  disabled={!canSaveGoal}
-                  className={`w-full rounded-xl py-3 text-sm font-semibold transition active:scale-[0.99] ${
-                    canSaveGoal
-                      ? 'bg-accent text-on-accent shadow-md hover:brightness-105'
-                      : 'bg-raised text-muted cursor-not-allowed'
-                  }`}
-                >
-                  {busy ? 'Creating…' : 'Create goal'}
-                </button>
               </div>
             ) : (
               /* Limit spending form */
@@ -432,6 +434,7 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
                       inputMode="decimal"
                       value={capLimitStr}
                       onChange={(e) => setCapLimitStr(e.target.value.replace(/[^0-9.]/g, ''))}
+                      onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                       placeholder="0"
                       className="money w-full bg-transparent font-mono text-base font-medium text-text outline-none"
                     />
@@ -444,32 +447,52 @@ export function NewGoalModal({ open, onClose, defaultTab = 'save' }: NewGoalModa
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setCapLimitStr(String(preset))}
-                      className={`rounded-lg border px-2.5 py-1 text-xs font-mono transition ${
+                      onClick={() => { sound.play('click'); setCapLimitStr(String(preset)); }}
+                      className={`glass-control rounded-lg px-2.5 py-1 text-xs font-mono transition ${
                         capLimitStr === String(preset)
-                          ? 'border-accent bg-accent/20 text-accent font-semibold'
-                          : 'border-line bg-raised text-muted hover:text-text'
+                          ? '!border-accent !bg-accent/20 !text-accent font-semibold'
+                          : 'text-muted hover:text-text'
                       }`}
                     >
                       ₹{preset.toLocaleString('en-IN')}
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+            </div>
 
+            {/* Sticky Footer */}
+            <div className="shrink-0 border-t border-line/60 bg-surface px-6 pt-3.5 pb-5 space-y-2.5">
+              <ErrorBanner message={error} onDismiss={() => setError(null)} />
+              {tab === 'save' ? (
+                <button
+                  type="button"
+                  onClick={handleCreateGoal}
+                  disabled={!canSaveGoal}
+                  className={`w-full rounded-xl py-3 text-sm font-semibold transition active:scale-[0.99] ${
+                    canSaveGoal
+                      ? 'glass-fab shadow-md'
+                      : 'bg-raised text-muted cursor-not-allowed border border-line opacity-60'
+                  }`}
+                >
+                  {busy ? 'Creating…' : 'Create goal'}
+                </button>
+              ) : (
                 <button
                   type="button"
                   onClick={handleCreateCap}
                   disabled={!canSaveCap}
                   className={`w-full rounded-xl py-3 text-sm font-semibold transition active:scale-[0.99] ${
                     canSaveCap
-                      ? 'bg-accent text-on-accent shadow-md hover:brightness-105'
-                      : 'bg-raised text-muted cursor-not-allowed'
+                      ? 'glass-fab shadow-md'
+                      : 'bg-raised text-muted cursor-not-allowed border border-line opacity-60'
                   }`}
                 >
                   {busy ? 'Setting…' : 'Set spending limit'}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </motion.div>
         </div>
       )}

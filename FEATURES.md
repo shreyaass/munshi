@@ -38,3 +38,6 @@ Upload your CSV, Excel, or PDF bank statement from your phone or computer to rev
 
 ## 11 | Log SMS alerts & 9 PM Catch-Up | icon:notifications_active | anim:scan
 Share or paste any bank SMS to auto-fill entries in one tap, connect Samsung Routines / MacroDroid (`munshi://log`), and review detections in a calm 9 PM Catch-Up Deck.
+
+## 12 | Visual calendar & spending rings | icon:analytics | anim:history
+Explore a multi-ring sunburst breakdown of every category and drill into a clean daily calendar showing income and expenses day by day.

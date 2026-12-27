@@ -16,3 +16,4 @@ export * from './pdfTable.js';
 export * from './autoCapture.js';
 export * from './connect.js';
 export * from './qr.js';
+export * from './version.js';

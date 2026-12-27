@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { sound } from './sound';
+import { getLastPointerOrigin, isAliveUiEnabled } from './aliveUi';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -41,10 +43,50 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const setMode = useCallback((next: ThemeMode) => {
-    localStorage.setItem(KEY, next);
-    setResolved(applyTheme(next));
-    setModeState(next);
+    const commit = () => {
+      localStorage.setItem(KEY, next);
+      const nextResolved = applyTheme(next);
+      setResolved(nextResolved);
+      setModeState(next);
+    };
+
     sound.play('theme');
+
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+    };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!doc.startViewTransition || !isAliveUiEnabled() || reduced) {
+      commit();
+      return;
+    }
+
+    const { x, y } = getLastPointerOrigin();
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(commit);
+    });
+
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 720,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      );
+    });
   }, []);
 
   useEffect(() => {

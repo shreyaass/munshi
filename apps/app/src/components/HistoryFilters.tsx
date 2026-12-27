@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Row } from '@em/core';
 import { Sheet } from './Sheet';
+import { CategoryIcon } from './CategoryIcon';
 import { CustomDatePicker } from './CustomDatePicker';
 import { asBool, asString } from '../lib/analytics';
+import { sound } from '../lib/sound';
 import {
   defaultFilters,
   type HistoryFilters,
@@ -23,13 +25,13 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Compact segmented control; the sheet is narrow, so options wrap into a grid. */
+/** Compact glassmorphic segmented control; the sheet is narrow, so options wrap into a grid. */
 function Segmented<T extends string>({ label, value, options, columns, onChange }: SegmentedProps<T>) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="grid gap-1 rounded-xl bg-raised p-1"
+      className="glass-tabs grid gap-1 rounded-xl p-1"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -39,9 +41,12 @@ function Segmented<T extends string>({ label, value, options, columns, onChange 
             key={option.value}
             type="button"
             aria-pressed={selected}
-            onClick={() => onChange(option.value)}
-            className={`rounded-lg py-2 text-[12px] font-semibold transition ${
-              selected ? 'bg-surface text-text shadow-sm' : 'text-muted'
+            onClick={() => {
+              sound.play('click');
+              onChange(option.value);
+            }}
+            className={`glass-tab rounded-lg py-2 text-[12px] font-semibold ${
+              selected ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
             }`}
           >
             {option.label}
@@ -149,18 +154,19 @@ export function HistoryFiltersSheet({
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setDraft(defaultFilters())}
-            className="flex-1 rounded-xl border border-line py-3 text-sm font-semibold text-text"
+            onClick={() => { sound.play('click'); setDraft(defaultFilters()); }}
+            className="glass-control flex-1 rounded-xl border py-3 text-sm font-semibold text-text"
           >
             Clear all
           </button>
           <button
             type="button"
             onClick={() => {
+              sound.play('click');
               onApply(draft);
               onClose();
             }}
-            className="flex-[1.4] rounded-xl bg-accent py-3 text-sm font-semibold text-on-accent"
+            className="glass-fab flex-[1.4] rounded-xl py-3 text-sm font-semibold"
           >
             Show results
           </button>
@@ -247,11 +253,11 @@ export function HistoryFiltersSheet({
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => setDraft((current) => ({ ...current, categoryId: '' }))}
-              className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
+              onClick={() => { sound.play('click'); setDraft((current) => ({ ...current, categoryId: '' })); }}
+              className={`glass-control rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
                 draft.categoryId === ''
-                  ? 'border-accent bg-accent/15 text-accent'
-                  : 'border-line text-muted'
+                  ? '!border-accent !bg-accent/15 !text-accent'
+                  : 'text-muted hover:text-text'
               }`}
             >
               Any
@@ -262,15 +268,21 @@ export function HistoryFiltersSheet({
                 <button
                   key={category.id}
                   type="button"
-                  onClick={() =>
-                    setDraft((current) => ({ ...current, categoryId: category.id }))
-                  }
-                  className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
-                    selected ? 'border-accent bg-accent/15 text-accent' : 'border-line text-muted'
+                  onClick={() => {
+                    sound.play('click');
+                    setDraft((current) => ({ ...current, categoryId: category.id }));
+                  }}
+                  className={`glass-control flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
+                    selected ? '!border-accent !bg-accent/15 !text-accent' : 'text-muted hover:text-text'
                   }`}
                 >
-                  <span>{category.icon}</span>
-                  {category.name}
+                  <CategoryIcon
+                    icon={category.icon}
+                    name={category.name}
+                    size={13}
+                    className={selected ? 'text-accent' : 'text-muted'}
+                  />
+                  <span>{category.name}</span>
                 </button>
               );
             })}

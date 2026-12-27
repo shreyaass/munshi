@@ -96,10 +96,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.3.1 munshi-app-release.apk --clobber || \
-          gh release create v1.3.1 munshi-app-release.apk \
-            --title "Munshi Android App v1.3.1" \
-            --notes "Munshi v1.3.1: Android APK now launches straight from the Bahi Reveal startup animation into the 3-step Setup Tour (skipping web landing screens), with 1-file Apps Script, offline QR & munshi://connect 1-tap connect, Android Chrome opener for Sheets, and all receipt/statement/widget features." \
+          gh release upload v2.0.0 munshi-app-release.apk --clobber || \
+          gh release create v2.0.0 munshi-app-release.apk \
+            --title "Munshi Android App v2.0.0" \
+            --notes "Munshi v2.0.0: Alive Kaala Bahi glassmorphism UI & HyperOS spring transitions, Opening Ledger startup & sync animations, multi-ring Sunburst & Daily Calendar views, single-file multilingual notifications (English, Hinglish, Marathi), typed payday cycle, zero-login GitHub Issue & Feedback Reporter, strict error popups everywhere, and a 4-stage resistive Landing experience." \
             --latest
 
   build-site:

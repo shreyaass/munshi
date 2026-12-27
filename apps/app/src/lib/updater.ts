@@ -1,10 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { isNewerVersion } from '@em/core';
+import { AutoCapture } from './autoCapture';
 
-export const CURRENT_APP_VERSION = 'v1.3.1';
+export const CURRENT_APP_VERSION = 'v2.0.0';
 const GITHUB_REPO = 'shreyaass/munshi';
 const CACHE_KEY = 'munshi_update_info';
 const LAST_CHECK_KEY = 'munshi_update_last_checked';
+
+export { isNewerVersion };
 
 export interface UpdateInfo {
   version: string;
@@ -16,30 +20,11 @@ export interface UpdateInfo {
   isNewer: boolean;
 }
 
-/**
- * Compare two semantic version strings (e.g. "v1.0.1" vs "v1.0.0").
- * Returns true if candidate is strictly greater than current.
- */
-export function isNewerVersion(candidate: string, current: string): boolean {
-  const parse = (v: string) =>
-    v
-      .replace(/^v/, '')
-      .split(/[-.+]/)[0]
-      .split('.')
-      .map((n) => parseInt(n, 10) || 0);
-
-  const [cMaj = 0, cMin = 0, cPat = 0] = parse(candidate);
-  const [curMaj = 0, curMin = 0, curPat = 0] = parse(current);
-
-  if (cMaj !== curMaj) return cMaj > curMaj;
-  if (cMin !== curMin) return cMin > curMin;
-  return cPat > curPat;
-}
-
 export async function fetchLatestRelease(): Promise<UpdateInfo | null> {
   try {
     const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
       headers: { Accept: 'application/vnd.github.v3+json' },
+      cache: 'no-store',
     });
     if (!res.ok) {
       if (res.status === 404) return null;
@@ -81,29 +66,37 @@ export async function fetchLatestRelease(): Promise<UpdateInfo | null> {
 export function getCachedUpdate(): UpdateInfo | null {
   try {
     const cached = localStorage.getItem(CACHE_KEY);
-    return cached ? JSON.parse(cached) : null;
+    if (!cached) return null;
+    const parsed = JSON.parse(cached) as UpdateInfo;
+    return {
+      ...parsed,
+      isNewer: isNewerVersion(parsed.tagName || parsed.version || '', CURRENT_APP_VERSION),
+    };
   } catch {
     return null;
   }
 }
 
 export async function installApk(apkUrl: string): Promise<void> {
-  // Opening the direct APK release download via system browser
-  // This lets Chrome or the system browser download the APK and prompt the user to install cleanly,
-  // without needing dangerous REQUEST_INSTALL_PACKAGES permissions that trigger Play Protect flags.
+  // Hand off direct APK download to Chrome/system browser so Android downloads and
+  // launches the package installer cleanly without REQUEST_INSTALL_PACKAGES flags.
   if (Capacitor.isNativePlatform()) {
-    window.open(apkUrl, '_system');
-  } else {
-    // Web / PWA browser environment: trigger direct APK file download
-    const link = document.createElement('a');
-    link.href = apkUrl;
-    link.download = 'munshi-app-release.apk';
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    try {
+      await AutoCapture.openInChrome({ url: apkUrl });
+      return;
+    } catch {
+      window.open(apkUrl, '_system');
+      return;
+    }
   }
+  const link = document.createElement('a');
+  link.href = apkUrl;
+  link.download = 'munshi-app-release.apk';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 export function useAppUpdate() {
@@ -113,7 +106,9 @@ export function useAppUpdate() {
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const hasUpdate = Boolean(updateInfo?.isNewer);
+  const hasUpdate = Boolean(
+    updateInfo && isNewerVersion(updateInfo.tagName || updateInfo.version || '', CURRENT_APP_VERSION),
+  );
 
   const checkForUpdates = useCallback(async (manual = false) => {
     setChecking(true);
@@ -148,7 +143,7 @@ export function useAppUpdate() {
     setInstalling(true);
     setError(null);
     try {
-      setStatusMessage('Starting download and installation…');
+      setStatusMessage('Opening APK download in Chrome…');
       await installApk(targetUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start installer.');

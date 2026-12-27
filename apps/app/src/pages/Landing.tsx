@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { FluidWaterLayer } from '../components/GoalCard';
 import { Icon, type IconName } from '../components/Icon';
-import { FeatureExplorer, SectionDivider } from '../components/LandingFeatures';
+import { FeatureExplorer } from '../components/LandingFeatures';
 import { Logo } from '../components/Logo';
 import { getFeaturesCatalog } from '../lib/featuresCatalog';
 import { sound } from '../lib/sound';
 import { useTheme } from '../lib/theme';
+import { CURRENT_APP_VERSION } from '../lib/updater';
 
 const CAPABILITIES = getFeaturesCatalog();
 
@@ -44,6 +45,16 @@ const SETUP_STEPS_PREVIEW: { num: string; title: string; detail: string }[] = [
   { num: '2', title: 'Setup & Deploy /exec', detail: 'Munshi → 1. Setup · Web app' },
   { num: '3', title: '1-Tap Connect / QR', detail: 'Android APK, Web & PWA' },
 ];
+
+const DECK_STAGES = [
+  { id: 'overview', badge: '00', label: 'Overview' },
+  { id: 'features', badge: '01', label: 'Features & Preview' },
+  { id: 'platforms', badge: '02', label: 'Sync & Platforms' },
+  { id: 'setup', badge: '03', label: 'Privacy & Setup' },
+] as const;
+
+const WHEEL_THRESHOLD = 190;
+const TOUCH_THRESHOLD = 72;
 
 const PREVIEW_ACCOUNTS: { name: string; amount: string; toneClass: string }[] = [
   { name: 'HDFC · Salary', amount: '₹1,18,400', toneClass: 'text-income font-semibold' },
@@ -405,6 +416,59 @@ function CaptureAndWidgetShowcase() {
   );
 }
 
+function UnifiedShowcase() {
+  const [stage, setStage] = useState<'ledger' | 'capture'>('ledger');
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="glass-tabs inline-flex items-center gap-1 rounded-xl p-1">
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setStage('ledger');
+            }}
+            className={`glass-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+              stage === 'ledger' ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
+            }`}
+          >
+            Ledger &amp; Goals
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setStage('capture');
+            }}
+            className={`glass-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+              stage === 'capture' ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
+            }`}
+          >
+            Widgets, Voice &amp; Scan
+          </button>
+        </div>
+
+        <span className="font-mono text-[11px] text-muted">
+          {stage === 'ledger' ? 'Live Ledger & Goals Preview' : 'Android Home Widgets & Fast Entry'}
+        </span>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={stage}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {stage === 'ledger' ? <LiveLedgerPreview /> : <CaptureAndWidgetShowcase />}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function GetStartedCoinButton({
   onNavigate,
   className,
@@ -598,62 +662,6 @@ function SetupGuideButton({ className }: { className: string }) {
   );
 }
 
-function WhatWeOfferButton({
-  onClick,
-  className,
-}: {
-  onClick: () => void;
-  className: string;
-}) {
-  const { animCount, pending, replay, trigger } = useDelayedButtonAction(480);
-
-  return (
-    <button
-      type="button"
-      onMouseEnter={replay}
-      onClick={() => trigger(onClick)}
-      className={className}
-    >
-      <span>What we offer</span>
-      <motion.svg
-        key={animCount}
-        width="17"
-        height="17"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="text-accent shrink-0"
-        animate={{
-          y: pending ? [0, -6, 0] : 0,
-          scale: pending ? [1, 1.32, 1] : [0.92, 1.08, 1],
-          rotate: pending ? [0, 18, 0] : 0,
-        }}
-        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-        aria-hidden="true"
-      >
-        <motion.path
-          d="M11 3.5L13 9L18.5 11L13 13L11 18.5L9 13L3.5 11L9 9L11 3.5Z"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ pathLength: 0, opacity: 0.25 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-        />
-        <motion.path
-          d="M18.5 4.5V8.5M16.5 6.5H20.5"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.22, delay: 0.26, ease: 'backOut' }}
-        />
-      </motion.svg>
-    </button>
-  );
-}
-
 function DownloadApkButton({
   className,
   onClick,
@@ -840,20 +848,232 @@ function HowItWorksButton({
 
 export function Landing() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { resolved, setMode } = useTheme();
   const isNative = Capacitor.isNativePlatform();
+  const [autoGuideOpen, setAutoGuideOpen] = useState(
+    () => searchParams.get('guide') === 'automation',
+  );
 
-  // Sticky Scroll-to-Top State (Visible only after scrolling on web)
-  const [showScrollTop, setShowScrollTop] = useState(false);
+  useEffect(() => {
+    if (searchParams.get('guide') === 'automation') {
+      setAutoGuideOpen(true);
+    }
+  }, [searchParams]);
+
+  function closeAutoGuide() {
+    sound.play('click');
+    setAutoGuideOpen(false);
+    if (searchParams.get('guide')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('guide');
+      setSearchParams(next, { replace: true });
+    }
+  }
+
+  // 4-Stage Full-Screen Deck with 120fps GPU Elastic Pill & Inertia-Safe Crossfade
+  const [activeStage, setActiveStage] = useState(0);
+  const [stageDirection, setStageDirection] = useState(1);
+
+  const deckContainerRef = useRef<HTMLDivElement>(null);
+  const stageElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const activeStageRef = useRef(0);
+  activeStageRef.current = activeStage;
+  const pullAccumRef = useRef(0);
+  const pullDecayRef = useRef<number | null>(null);
+  const stageLockUntilRef = useRef(0);
+  const awaitQuietRef = useRef(false);
+  const quietTimerRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const pullMv = useMotionValue(0);
+  const pullSpring = useSpring(pullMv, { stiffness: 460, damping: 36, mass: 0.35 });
+  const pullDownFillScale = useTransform(pullSpring, [-1, 0, 1], [0, 0, 1]);
+  const pullUpFillScale = useTransform(pullSpring, [-1, 0, 1], [1, 0, 0]);
+  const bottomPillScale = useTransform(pullSpring, [-1, 0, 1], [1, 1, 1.06]);
+  const topPillScale = useTransform(pullSpring, [-1, 0, 1], [1.06, 1, 1]);
+
+  const goToStage = useCallback(
+    (nextIdx: number, playSound = true) => {
+      const clamped = Math.max(0, Math.min(DECK_STAGES.length - 1, nextIdx));
+      if (clamped === activeStageRef.current) return;
+      if (playSound) sound.play('click');
+      setStageDirection(clamped > activeStageRef.current ? 1 : -1);
+      setActiveStage(clamped);
+      pullAccumRef.current = 0;
+      pullMv.set(0);
+      awaitQuietRef.current = true;
+      stageLockUntilRef.current = Date.now() + 900;
+      if (quietTimerRef.current !== null) window.clearTimeout(quietTimerRef.current);
+      quietTimerRef.current = window.setTimeout(() => {
+        awaitQuietRef.current = false;
+      }, 180);
+      window.requestAnimationFrame(() => {
+        stageElsRef.current.get(clamped)?.scrollTo({ top: 0 });
+      });
+    },
+    [pullMv],
+  );
 
   useEffect(() => {
     if (isNative) return;
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 250);
+    const node = deckContainerRef.current;
+    if (!node) return;
+
+    const resetPullSoon = () => {
+      if (pullDecayRef.current !== null) window.clearTimeout(pullDecayRef.current);
+      pullDecayRef.current = window.setTimeout(() => {
+        pullAccumRef.current = 0;
+        pullMv.set(0);
+      }, 220);
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isNative]);
+
+    const getScrollEdge = () => {
+      const scroller = stageElsRef.current.get(activeStageRef.current);
+      if (!scroller) return { atTop: true, atBottom: true };
+      const atTop = scroller.scrollTop <= 2;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      return { atTop, atBottom };
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (autoGuideOpen || target?.closest('[role="dialog"]')) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+      const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+      if (dy === 0) return;
+
+      // Ignore inertia tail from a scroll flick that already flipped a stage until wheel stops >=150ms
+      if (awaitQuietRef.current) {
+        if (quietTimerRef.current !== null) window.clearTimeout(quietTimerRef.current);
+        quietTimerRef.current = window.setTimeout(() => {
+          awaitQuietRef.current = false;
+        }, 150);
+        if (Date.now() < stageLockUntilRef.current) {
+          e.preventDefault();
+          return;
+        }
+        awaitQuietRef.current = false;
+      }
+
+      const { atTop, atBottom } = getScrollEdge();
+      if ((dy > 0 && !atBottom) || (dy < 0 && !atTop)) {
+        pullAccumRef.current = 0;
+        pullMv.set(0);
+        return;
+      }
+
+      const stage = activeStageRef.current;
+      const canAdvance = (dy > 0 && stage < DECK_STAGES.length - 1) || (dy < 0 && stage > 0);
+      if (!canAdvance) return;
+
+      e.preventDefault();
+      if (Date.now() < stageLockUntilRef.current) return;
+
+      if ((dy > 0 && pullAccumRef.current < 0) || (dy < 0 && pullAccumRef.current > 0)) {
+        pullAccumRef.current = 0;
+      }
+      // Cap single-event spike so one giant mouse notch still lets user see the pill fill up cleanly
+      const clampedStep = Math.sign(dy) * Math.min(Math.abs(dy), 85);
+      pullAccumRef.current += clampedStep;
+
+      const ratio = Math.max(-1, Math.min(1, pullAccumRef.current / WHEEL_THRESHOLD));
+      pullMv.set(ratio);
+      resetPullSoon();
+
+      if (Math.abs(pullAccumRef.current) >= WHEEL_THRESHOLD) {
+        goToStage(stage + (dy > 0 ? 1 : -1));
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (autoGuideOpen || target?.closest('[role="dialog"], input[type="range"]')) {
+        touchStartYRef.current = null;
+        return;
+      }
+      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchStartYRef.current === null) return;
+      const currentY = e.touches[0]?.clientY;
+      if (currentY === undefined) return;
+      const dy = touchStartYRef.current - currentY;
+      const { atTop, atBottom } = getScrollEdge();
+      const stage = activeStageRef.current;
+
+      if ((dy > 6 && atBottom && stage < DECK_STAGES.length - 1) || (dy < -6 && atTop && stage > 0)) {
+        const ratio = Math.max(-1, Math.min(1, dy / TOUCH_THRESHOLD));
+        pullMv.set(ratio);
+      } else {
+        pullMv.set(0);
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchStartYRef.current === null) return;
+      const endY = e.changedTouches[0]?.clientY;
+      const startY = touchStartYRef.current;
+      touchStartYRef.current = null;
+      if (endY === undefined) {
+        pullMv.set(0);
+        return;
+      }
+
+      const dy = startY - endY;
+      const { atTop, atBottom } = getScrollEdge();
+      const stage = activeStageRef.current;
+      if (Date.now() >= stageLockUntilRef.current) {
+        if (dy >= TOUCH_THRESHOLD && atBottom && stage < DECK_STAGES.length - 1) {
+          goToStage(stage + 1);
+          return;
+        }
+        if (dy <= -TOUCH_THRESHOLD && atTop && stage > 0) {
+          goToStage(stage - 1);
+          return;
+        }
+      }
+      pullMv.set(0);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (autoGuideOpen) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      const { atTop, atBottom } = getScrollEdge();
+      if ((e.key === 'ArrowDown' || e.key === 'PageDown') && atBottom) {
+        if (activeStageRef.current < DECK_STAGES.length - 1) {
+          e.preventDefault();
+          goToStage(activeStageRef.current + 1);
+        }
+      } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && atTop) {
+        if (activeStageRef.current > 0) {
+          e.preventDefault();
+          goToStage(activeStageRef.current - 1);
+        }
+      }
+    };
+
+    node.addEventListener('wheel', onWheel, { passive: false });
+    node.addEventListener('touchstart', onTouchStart, { passive: true });
+    node.addEventListener('touchmove', onTouchMove, { passive: true });
+    node.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      node.removeEventListener('wheel', onWheel);
+      node.removeEventListener('touchstart', onTouchStart);
+      node.removeEventListener('touchmove', onTouchMove);
+      node.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKeyDown);
+      if (pullDecayRef.current !== null) window.clearTimeout(pullDecayRef.current);
+      if (quietTimerRef.current !== null) window.clearTimeout(quietTimerRef.current);
+    };
+  }, [isNative, autoGuideOpen, goToStage, pullMv]);
 
   // Native Video Player State (Web/Desktop only)
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -924,15 +1144,15 @@ export function Landing() {
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
-  const scrollToSection = (id: string) => {
-    sound.play('click');
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const nextStageMeta = activeStage < DECK_STAGES.length - 1 ? DECK_STAGES[activeStage + 1] : null;
+  const prevStageMeta = activeStage > 0 ? DECK_STAGES[activeStage - 1] : null;
 
   return (
-    <div className="relative min-h-screen bg-bg text-text flex flex-col justify-between selection:bg-accent/20 overflow-x-hidden transition-colors duration-300">
+    <div
+      ref={deckContainerRef}
+      className="relative h-dvh w-full bg-bg text-text flex flex-col selection:bg-accent/20 overflow-hidden transition-colors duration-300"
+    >
       {/* =========================================================================
           DYNAMIC MOVING GLOWING GRADIENTS
           Dark Mode: Luminous Gold / Brass (#C8A45C, #DFBA6B)
@@ -957,15 +1177,49 @@ export function Landing() {
       </div>
 
       {/* =========================================================================
-          TOP NAVIGATION BAR (Clean: Logo + Theme Switch & GitHub only)
+          FIXED TOP NAVIGATION BAR (Logo + Stage Pills + Theme Switch & GitHub)
           ========================================================================= */}
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] px-6 sm:px-10 md:px-12 pb-4 md:py-6">
-        <div className="flex items-center gap-2.5 sm:gap-3 select-none">
+      <header className="shrink-0 mx-auto flex w-full max-w-7xl items-center justify-between gap-3 pt-[calc(env(safe-area-inset-top,0px)+1rem)] px-6 sm:px-10 md:px-12 pb-3 md:py-4">
+        <button
+          type="button"
+          onClick={() => goToStage(0)}
+          className="flex items-center gap-2.5 sm:gap-3 select-none cursor-pointer focus-visible:outline-none"
+        >
           <Logo mode="reveal" className="h-8 w-8 sm:h-9 sm:w-9 shrink-0" />
           <span className="font-display text-xl font-semibold tracking-tight text-text">
             Munshi
           </span>
-        </div>
+        </button>
+
+        {/* Center Stage Pills (Desktop/Tablet) */}
+        <nav
+          aria-label="Landing sections"
+          className="hidden lg:flex items-center gap-1 glass-tabs rounded-full p-1"
+        >
+          {DECK_STAGES.map((st, idx) => {
+            const active = activeStage === idx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => goToStage(idx)}
+                className={`relative rounded-full px-3.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-text font-semibold' : 'text-muted hover:text-text'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="landing-stage-nav-pill"
+                    transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                    className="glass-tab-active absolute inset-0 rounded-full -z-10"
+                  />
+                )}
+                <span className="font-mono text-[10px] text-accent mr-1">{st.badge}</span>
+                <span>{st.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <button
@@ -975,7 +1229,7 @@ export function Landing() {
             }}
             aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface/70 text-text hover:bg-raised transition-all active:scale-95 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="glass-control inline-flex h-9 w-9 items-center justify-center rounded-xl text-text transition-all active:scale-95 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Icon
               name={resolved === 'dark' ? 'light_mode' : 'dark_mode'}
@@ -989,7 +1243,7 @@ export function Landing() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => sound.play('click')}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-surface/70 px-3.5 text-xs font-semibold text-text hover:bg-raised transition-colors shadow-sm"
+            className="glass-control inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold text-text transition-colors shadow-sm"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
               <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
@@ -999,676 +1253,780 @@ export function Landing() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-col px-6 sm:px-10 md:px-12">
-        {/* =========================================================================
-            HERO SECTION
-            ========================================================================= */}
-        <section className="pt-2 sm:pt-4 pb-10 md:pb-16">
-          <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-10 xl:gap-10 w-full">
-            {/* Hero Copy */}
-            <div className="flex flex-col items-center text-center space-y-5 sm:space-y-6 xl:items-start xl:text-left xl:col-span-7 min-w-0">
-              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.16em] uppercase text-accent/90 bg-accent/10 px-3.5 py-1 rounded-full border border-accent/20 w-fit">
-                <span>&lt;/&gt;</span>
-                <span>Open Source · MIT Licensed</span>
-              </div>
+      {/* Top Elastic Pull Pill (Symmetric return to previous stage on Stages 1–3) */}
+      <AnimatePresence>
+        {prevStageMeta && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22 }}
+            className="shrink-0 flex items-center justify-center px-4 pb-1"
+          >
+            <motion.button
+              type="button"
+              onClick={() => goToStage(activeStage - 1)}
+              style={{ scale: topPillScale }}
+              className="glass-control relative overflow-hidden inline-flex items-center gap-2 rounded-full border px-4 py-1 font-mono text-[10.5px] text-muted hover:text-text hover:!border-accent/50 transition-colors cursor-pointer"
+            >
+              <motion.span
+                aria-hidden="true"
+                style={{ scaleX: pullUpFillScale }}
+                className="origin-left absolute inset-0 bg-accent/25 pointer-events-none"
+              />
+              <Icon name="arrow_upward" size={12} className="relative z-10 text-accent" />
+              <span className="relative z-10">
+                Scroll up · {prevStageMeta.badge} {prevStageMeta.label}
+              </span>
+            </motion.button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-              <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-text leading-[1.08] max-w-2xl xl:max-w-none">
-                Your money, kept <br className="hidden sm:inline" />
-                in your <span className="font-serif italic text-accent font-normal">own sheet.</span>
-              </h1>
-
-              <p className="font-serif italic text-lg sm:text-xl text-accent font-medium leading-relaxed">
-                Built for privacy — Your ledger. Your data. Your rules.
-              </p>
-
-              {/* Concise 3-line summary */}
-              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-lg">
-                Munshi is an expense and goal tracker for all your accounts. Add entries by widget, screenshot or voice, all saved in your own Google Sheet.
-              </p>
-
-              {/* Desktop Primary CTA + 2x2 Divided Feature Card */}
-              <div className="hidden xl:flex flex-col items-start gap-4 pt-1 w-full max-w-full">
-                <div className="flex flex-nowrap items-center gap-2">
-                  <GetStartedCoinButton
-                    onNavigate={() => navigate('/tour')}
-                    coinSize={18}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/30 hover:brightness-105 hover:scale-[1.02] transition-all active:scale-[0.98] group cursor-pointer"
-                  />
-
-                  <WhatWeOfferButton
-                    onClick={() => scrollToSection('core-features')}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
-                  />
-
-                  <HowItWorksButton
-                    onClick={() => scrollToSection('how')}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-raised hover:border-accent/50 transition-all cursor-pointer"
-                  />
-
-                  <DownloadApkButton
-                    label="Download App"
-                    onClick={() => scrollToSection('platforms')}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-3.5 2xl:px-4 text-xs 2xl:text-[13px] font-semibold text-text hover:bg-accent/18 hover:border-accent transition-all cursor-pointer"
-                  />
-                </div>
-
-                <p className="text-xs text-muted pt-0.5">
-                  No sign-up. No login.{' '}
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('guided-setup')}
-                    className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
-                  >
-                    3 quick steps — ready in minutes.
-                  </button>
-                </p>
-              </div>
-            </div>
-
-            {/* Right Column: Video Player on Web, Zero-Bloat Bahi Khata Glance on Native APK */}
-            <div className="w-full max-w-3xl xl:max-w-none xl:col-span-5 min-w-0 mx-auto flex flex-col items-center">
-              <div className="relative w-full">
-                <div
-                  className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-accent/25 via-transparent to-accent/15 blur-2xl opacity-75 dark:opacity-90 -z-10"
-                  aria-hidden="true"
-                />
-
-                {isNative ? (
-                  <div className="relative w-full rounded-2xl md:rounded-3xl border border-line/80 bg-surface/95 backdrop-blur-xl p-5 sm:p-6 shadow-[0_24px_70px_rgba(169,95,50,0.16)] dark:shadow-[0_24px_70px_rgba(0,0,0,0.75)] transition-all duration-300 space-y-5">
-                    <div className="flex items-center justify-between border-b border-line/60 pb-3.5">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full bg-income shadow-[0_0_8px_var(--income)] animate-pulse" />
-                        <span className="font-mono text-[11px] font-semibold tracking-wider text-text uppercase">
-                          Offline-First · Direct Sync
-                        </span>
-                      </div>
-                      <span className="font-mono text-[10px] text-accent bg-accent/10 border border-accent/20 px-2.5 py-0.5 rounded-full font-semibold">
-                        ZERO DATA BLOAT
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-xs font-mono uppercase tracking-wider text-muted">Monthly Limit</span>
-                        <span className="font-mono text-xs text-accent font-semibold">₹1,420 / day safe</span>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono text-2xl sm:text-3xl font-bold text-text">₹24,850</span>
-                        <span className="font-sans text-xs text-muted">left of ₹45,000</span>
-                      </div>
-                      <div className="h-2.5 w-full rounded-full bg-raised overflow-hidden">
-                        <div className="h-full w-[45%] rounded-full bg-accent transition-all duration-500" />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div className="relative overflow-hidden rounded-xl border border-line/80 bg-raised/70 p-3.5 min-h-[82px]">
-                        <div className="flex items-center justify-between text-xs font-medium text-text relative z-10">
-                          <span>Goa Trip</span>
-                          <span className="font-mono text-accent">68%</span>
-                        </div>
-                        <p className="font-mono text-[11px] text-muted mt-1 relative z-10">₹34,000 / ₹50,000</p>
-                        <FluidWaterLayer percent={68} minHeight={24} tone="accent" />
+      <main className="relative flex-1 min-h-0 overflow-hidden">
+        <AnimatePresence initial={false} custom={stageDirection}>
+          <motion.div
+            key={DECK_STAGES[activeStage].id}
+            data-stage={activeStage}
+            ref={(el) => {
+              if (el) {
+                const idx = Number(el.dataset.stage ?? activeStage);
+                stageElsRef.current.set(idx, el);
+              }
+            }}
+            custom={stageDirection}
+            variants={{
+              enter: (dir: number) => ({
+                opacity: 0,
+                y: dir > 0 ? 18 : -18,
+              }),
+              center: {
+                opacity: 1,
+                y: 0,
+              },
+              exit: (dir: number) => ({
+                opacity: 0,
+                y: dir > 0 ? -16 : 16,
+              }),
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            style={{ willChange: 'transform, opacity' }}
+            className="no-scrollbar absolute inset-0 overflow-y-auto overflow-x-hidden"
+          >
+            <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col justify-center px-6 sm:px-10 md:px-12 py-3 sm:py-5">
+              {activeStage === 0 && (
+                /* =========================================================================
+                   STAGE 0 · HERO OVERVIEW (Clean 100dvh fold)
+                   ========================================================================= */
+                <section className="py-2 sm:py-4">
+                  <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-8 xl:gap-10 w-full">
+                    {/* Hero Copy */}
+                    <div className="flex flex-col items-center text-center space-y-4 sm:space-y-5 xl:items-start xl:text-left xl:col-span-7 min-w-0">
+                      <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.16em] uppercase text-accent/90 bg-accent/10 px-3.5 py-1 rounded-full border border-accent/20 w-fit">
+                        <span>&lt;/&gt;</span>
+                        <span>Open Source · MIT Licensed</span>
                       </div>
 
-                      <div className="relative overflow-hidden rounded-xl border border-line/80 bg-raised/70 p-3.5 min-h-[82px]">
-                        <div className="flex items-center justify-between text-xs font-medium text-text relative z-10">
-                          <span>Emergency</span>
-                          <span className="font-mono text-income">40%</span>
-                        </div>
-                        <p className="font-mono text-[11px] text-muted mt-1 relative z-10">₹80,000 / ₹2L</p>
-                        <FluidWaterLayer percent={40} minHeight={20} tone="income" />
-                      </div>
-                    </div>
+                      <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-text leading-[1.08] max-w-2xl xl:max-w-none">
+                        Your money, kept <br className="hidden sm:inline" />
+                        in your <span className="font-serif italic text-accent font-normal">own sheet.</span>
+                      </h1>
 
-                    <div className="flex items-center justify-between text-[11px] font-mono text-muted pt-1 border-t border-line/50">
-                      <span>Encrypted IndexedDB + Direct Sheet</span>
-                      <span className="text-accent font-medium">Instant Startup</span>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div
-                      ref={containerRef}
-                      className="group relative aspect-video w-full rounded-2xl md:rounded-3xl border border-line/60 bg-[#0E1116] shadow-[0_30px_90px_rgba(169,95,50,0.2),0_0_50px_rgba(169,95,50,0.12)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.85),0_0_60px_rgba(200,164,92,0.2)] overflow-hidden transition-all duration-300"
-                    >
-                      <video
-                        ref={videoRef}
-                        src="./promo/Munshi_Promo_GooglsVids.mp4"
-                        className="w-full h-full object-cover select-none cursor-pointer"
-                        autoPlay
-                        muted={isMuted}
-                        loop
-                        playsInline
-                        onTimeUpdate={handleTimeUpdate}
-                        onLoadedMetadata={handleLoadedMetadata}
-                        onClick={togglePlay}
-                      />
+                      <p className="font-serif italic text-lg sm:text-xl text-accent font-medium leading-relaxed">
+                        Built for privacy — Your ledger. Your data. Your rules.
+                      </p>
 
-                      {isMuted && (
-                        <button
-                          type="button"
-                          onClick={toggleMute}
-                          aria-label="Tap for sound"
-                          className="absolute bottom-14 left-3.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 backdrop-blur-md border border-accent/40 text-accent font-sans text-xs font-semibold shadow-lg hover:bg-black/95 transition-all active:scale-95"
-                        >
-                          <Icon name="volume_off" size={14} className="text-accent" />
-                          <span>Tap for sound</span>
-                        </button>
-                      )}
+                      {/* Concise 3-line summary */}
+                      <p className="text-sm sm:text-base text-muted leading-relaxed max-w-lg">
+                        Munshi is an expense and goal tracker for all your accounts. Add entries by widget, screenshot or voice, all saved in your own Google Sheet.
+                      </p>
 
-                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 sm:px-4 flex items-center gap-2 sm:gap-3 z-20 opacity-95 group-hover:opacity-100 transition-opacity">
-                        <button
-                          type="button"
-                          onClick={togglePlay}
-                          aria-label={isPlaying ? 'Pause video' : 'Play video'}
-                          className="flex items-center justify-center w-8 h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
-                        >
-                          <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={20} />
-                        </button>
+                      {/* Desktop Primary CTAs */}
+                      <div className="hidden xl:flex flex-col items-start gap-3 pt-1 w-full max-w-full">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <GetStartedCoinButton
+                            onNavigate={() => navigate('/tour')}
+                            coinSize={18}
+                            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-accent px-5 text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/30 hover:brightness-105 hover:scale-[1.02] transition-all active:scale-[0.98] group cursor-pointer"
+                          />
 
-                        <span className="font-mono text-[10px] sm:text-[11px] text-white/70 whitespace-nowrap">
-                          {formatTime(currentTime)} / {formatTime(duration)}
-                        </span>
+                          <DownloadApkButton
+                            label="Download App"
+                            onClick={() => goToStage(2)}
+                            className="glass-control inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border !border-accent/40 !bg-accent/10 px-4 text-[13px] font-semibold text-text hover:!border-accent transition-all cursor-pointer"
+                          />
 
-                        <div className="flex-1 flex items-center relative">
-                          <input
-                            type="range"
-                            min={0}
-                            max={duration > 0 ? duration : 100}
-                            step={0.1}
-                            value={currentTime}
-                            onChange={handleSeek}
-                            aria-label="Seek video progress"
-                            className="w-full h-1.5 sm:h-2 rounded-full cursor-pointer appearance-none outline-none transition-all"
-                            style={{
-                              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${progressPct}%, rgba(255, 255, 255, 0.25) ${progressPct}%, rgba(255, 255, 255, 0.25) 100%)`,
-                            }}
+                          <HowItWorksButton
+                            onClick={() => goToStage(2)}
+                            className="glass-control inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border px-4 text-[13px] font-semibold text-text hover:!border-accent/50 transition-all cursor-pointer"
                           />
                         </div>
 
-                        <div className="flex items-center gap-1 sm:gap-2">
+                        <p className="text-xs text-muted pt-0.5">
+                          No sign-up. No login.{' '}
                           <button
                             type="button"
-                            onClick={toggleMute}
-                            aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
-                            title={isMuted ? 'Unmute sound' : 'Mute sound'}
-                            className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
+                            onClick={() => goToStage(3)}
+                            className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
                           >
-                            <Icon name={isMuted ? 'volume_off' : 'volume_up'} size={18} />
+                            3 quick steps — ready in minutes.
                           </button>
+                        </p>
+                      </div>
+                    </div>
 
-                          <button
-                            type="button"
-                            onClick={toggleFullscreen}
-                            aria-label="Toggle Fullscreen"
-                            title="Toggle Fullscreen"
-                            className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
-                          >
-                            <Icon name="fullscreen" size={18} />
-                          </button>
+                    {/* Right Column: Product Tour Video Player */}
+                    <div className="w-full max-w-3xl xl:max-w-none xl:col-span-5 min-w-0 mx-auto flex flex-col items-center">
+                      <div className="relative w-full">
+                        <div
+                          className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-accent/25 via-transparent to-accent/15 blur-2xl opacity-75 dark:opacity-90 -z-10"
+                          aria-hidden="true"
+                        />
+
+                        <div
+                          ref={containerRef}
+                          className="group relative aspect-video w-full rounded-2xl md:rounded-3xl border border-line/60 bg-[#0E1116] shadow-[0_30px_90px_rgba(169,95,50,0.2),0_0_50px_rgba(169,95,50,0.12)] dark:shadow-[0_30px_90px_rgba(0,0,0,0.85),0_0_60px_rgba(200,164,92,0.2)] overflow-hidden transition-all duration-300"
+                        >
+                          <video
+                            ref={videoRef}
+                            src="./promo/Munshi_Promo_GooglsVids.mp4"
+                            className="w-full h-full object-cover select-none cursor-pointer"
+                            autoPlay
+                            muted={isMuted}
+                            loop
+                            playsInline
+                            onTimeUpdate={handleTimeUpdate}
+                            onLoadedMetadata={handleLoadedMetadata}
+                            onClick={togglePlay}
+                          />
+
+                          {isMuted && (
+                            <button
+                              type="button"
+                              onClick={toggleMute}
+                              aria-label="Tap for sound"
+                              className="absolute bottom-14 left-3.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 backdrop-blur-md border border-accent/40 text-accent font-sans text-xs font-semibold shadow-lg hover:bg-black/95 transition-all active:scale-95"
+                            >
+                              <Icon name="volume_off" size={14} className="text-accent" />
+                              <span>Tap for sound</span>
+                            </button>
+                          )}
+
+                          <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 sm:px-4 flex items-center gap-2 sm:gap-3 z-20 opacity-95 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={togglePlay}
+                              aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                              className="flex items-center justify-center w-8 h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
+                            >
+                              <Icon name={isPlaying ? 'pause' : 'play_arrow'} size={20} />
+                            </button>
+
+                            <span className="font-mono text-[10px] sm:text-[11px] text-white/70 whitespace-nowrap">
+                              {formatTime(currentTime)} / {formatTime(duration)}
+                            </span>
+
+                            <div className="flex-1 flex items-center relative">
+                              <input
+                                type="range"
+                                min={0}
+                                max={duration > 0 ? duration : 100}
+                                step={0.1}
+                                value={currentTime}
+                                onChange={handleSeek}
+                                aria-label="Seek video progress"
+                                className="w-full h-1.5 sm:h-2 rounded-full cursor-pointer appearance-none outline-none transition-all"
+                                style={{
+                                  background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${progressPct}%, rgba(255, 255, 255, 0.25) ${progressPct}%, rgba(255, 255, 255, 0.25) 100%)`,
+                                }}
+                              />
+                            </div>
+
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <button
+                                type="button"
+                                onClick={toggleMute}
+                                aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
+                                title={isMuted ? 'Unmute sound' : 'Mute sound'}
+                                className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
+                              >
+                                <Icon name={isMuted ? 'volume_off' : 'volume_up'} size={18} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={toggleFullscreen}
+                                aria-label="Toggle Fullscreen"
+                                title="Toggle Fullscreen"
+                                className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-white/90 hover:text-accent transition-colors active:scale-90"
+                              >
+                                <Icon name="fullscreen" size={18} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-muted pt-2.5 px-1 w-full">
+                          <span className="font-sans text-[11px] sm:text-xs text-muted">
+                            Watch the official product tour
+                          </span>
+                          <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px]">
+                            <button
+                              type="button"
+                              onClick={toggleMute}
+                              className="rounded-full border border-line bg-surface/60 px-2.5 py-0.5 text-text hover:border-accent transition-colors"
+                            >
+                              {isMuted ? 'Sound off' : 'Sound on'}
+                            </button>
+                          </div>
                         </div>
                       </div>
+
+                      {/* Tablet & Mobile Primary CTAs */}
+                      <div className="xl:hidden flex flex-col items-center gap-3 pt-5 w-full">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full max-w-md sm:max-w-xl">
+                          <GetStartedCoinButton
+                            onNavigate={() => navigate('/tour')}
+                            coinSize={18}
+                            className="inline-flex col-span-2 sm:col-span-1 w-full h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-3 text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
+                          />
+
+                          <DownloadApkButton
+                            label="Download App"
+                            onClick={() => goToStage(2)}
+                            className="glass-control inline-flex w-full h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border !border-accent/40 !bg-accent/10 px-3 text-[12.5px] font-semibold text-text transition-all cursor-pointer"
+                          />
+
+                          <HowItWorksButton
+                            onClick={() => goToStage(2)}
+                            className="glass-control inline-flex w-full h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-[12.5px] font-semibold text-text transition-all cursor-pointer"
+                          />
+                        </div>
+
+                        <p className="text-xs text-muted pt-0.5 text-center">
+                          No sign-up. No login.{' '}
+                          <button
+                            type="button"
+                            onClick={() => goToStage(3)}
+                            className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
+                          >
+                            3 quick steps — ready in minutes.
+                          </button>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {activeStage === 1 && (
+                /* =========================================================================
+                   STAGE 1 · FEATURES & PREVIEW
+                   ========================================================================= */
+                <section id="features" className="py-2 space-y-6">
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
+                        01 · Features &amp; Preview
+                      </p>
+                      <h2 className="font-display text-2xl sm:text-4xl font-medium tracking-tight text-text leading-[1.12]">
+                        Everything your <span className="font-serif italic text-accent font-normal">ledger</span> needs.
+                      </h2>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted max-w-md">
+                      Spending limits, multi-account balances, and rising-water goals — computed locally from your Google Sheet.
+                    </p>
+                  </div>
+
+                  <UnifiedShowcase />
+
+                  <FeatureExplorer capabilities={CAPABILITIES} />
+                </section>
+              )}
+
+              {activeStage === 2 && (
+                /* =========================================================================
+                   STAGE 2 · SYNC & PLATFORMS
+                   ========================================================================= */
+                <section id="how" className="py-2 space-y-6">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
+                        02 · Sync &amp; Platforms
+                      </p>
+                      <h2 className="font-display text-2xl sm:text-4xl font-medium tracking-tight text-text leading-[1.12]">
+                        App to Sheet. <span className="font-serif italic text-accent font-normal">Nothing in between.</span>
+                      </h2>
+                    </div>
+                    <span className="font-mono text-xs text-muted">Zero middleman servers</span>
+                  </div>
+
+                  {/* Sleek 3-Step Direct Sync Strip */}
+                  <div className="rounded-2xl border border-line/80 bg-surface/75 backdrop-blur-md p-4 grid grid-cols-1 md:grid-cols-11 items-center gap-3">
+                    <div className="md:col-span-3 flex items-center gap-3 rounded-xl border border-line bg-bg/75 px-3.5 py-2.5">
+                      <Icon name="smartphone" size={18} className="text-accent shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-text">Munshi App</p>
+                        <p className="text-[11px] text-muted truncate">Offline IndexedDB first</p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-muted pt-3 px-1 w-full">
-                      <span className="font-sans text-[11px] sm:text-xs text-muted">
-                        Watch the official product tour
-                      </span>
-                      <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px]">
-                        <button
-                          type="button"
-                          onClick={toggleMute}
-                          className="rounded-full border border-line bg-surface/60 px-2.5 py-0.5 text-text hover:border-accent transition-colors"
+                    <div className="md:col-span-1 flex md:flex-col items-center justify-center gap-1 text-accent font-mono text-[10px]">
+                      <Icon name="sync_alt" size={16} className="rotate-90 md:rotate-0" />
+                      <span>HTTPS</span>
+                    </div>
+
+                    <div className="md:col-span-3 flex items-center gap-3 rounded-xl border border-accent/45 bg-accent/5 px-3.5 py-2.5">
+                      <Icon name="terminal" size={18} className="text-accent shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-text">Your Apps Script</p>
+                        <p className="text-[11px] text-muted truncate">Token-verified script</p>
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-1 flex md:flex-col items-center justify-center gap-1 text-accent font-mono text-[10px]">
+                      <Icon name="sync_alt" size={16} className="rotate-90 md:rotate-0" />
+                      <span>Rows</span>
+                    </div>
+
+                    <div className="md:col-span-3 flex items-center gap-3 rounded-xl border border-line bg-bg/75 px-3.5 py-2.5">
+                      <Icon name="table_chart" size={18} className="text-income shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-text">Your Google Sheet</p>
+                        <p className="text-[11px] text-muted truncate">In your Google Drive</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3-Box Platform Picker: iPhone · Android · Desktop & Web */}
+                  <div id="platforms" className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    {/* Box 1: iPhone / iOS PWA */}
+                    <div className="rounded-3xl border border-accent/35 bg-surface/80 backdrop-blur-md p-5 sm:p-6 space-y-3.5 flex flex-col justify-between">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
+                            IPHONE · PWA WEB APP
+                          </span>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+                            </svg>
+                          </span>
+                        </div>
+                        <h3 className="font-display text-xl font-medium text-text leading-snug">
+                          Add to Home Screen
+                        </h3>
+                        <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                          Open in Safari, tap <strong className="text-text font-medium">Share → Add to Home Screen</strong>, and run full-screen offline.
+                        </p>
+                      </div>
+                      <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                        <GetStartedCoinButton
+                          label="Get started"
+                          onNavigate={() => navigate('/tour')}
+                          coinSize={16}
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
+                        />
+                        <span className="font-mono text-[10px] text-muted">Safari · PDF / CSV</span>
+                      </div>
+                    </div>
+
+                    {/* Box 2: Android APK + PWA */}
+                    <div className="rounded-3xl border border-income/45 bg-surface/85 backdrop-blur-md p-5 sm:p-6 space-y-3.5 flex flex-col justify-between shadow-sm">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-income">
+                            ANDROID · SIGNED APK
+                          </span>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-income">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                              <path d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                              <path d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                              <circle cx="9.2" cy="12.4" r="1.1" fill="currentColor" />
+                              <circle cx="14.8" cy="12.4" r="1.1" fill="currentColor" />
+                            </svg>
+                          </span>
+                        </div>
+                        <h3 className="font-display text-xl font-medium text-text leading-snug">
+                          Widgets, SMS &amp; Voice
+                        </h3>
+                        <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                          Home widgets, <strong className="text-text font-medium">Share / Paste SMS + 9 PM Deck</strong>, Routines automation, Voice &amp; PDF/XLSX import.
+                        </p>
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
+                            Signed Release {CURRENT_APP_VERSION}
+                          </span>
+                          <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
+                            Play-Protect Safe
+                          </span>
+                        </div>
+                      </div>
+                      <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                        <DownloadApkButton
+                          label="Download Signed APK"
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-income/40 bg-income/10 px-4 text-xs font-semibold text-text hover:bg-income/18 hover:border-income transition-all cursor-pointer"
+                        />
+                        <GetStartedCoinButton
+                          label="Get started"
+                          onNavigate={() => navigate('/tour')}
+                          coinSize={15}
+                          className="glass-control inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold text-text hover:!border-accent/50 transition-all group cursor-pointer"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Box 3: Desktop & Web App */}
+                    <div className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-5 sm:p-6 space-y-3.5 flex flex-col justify-between">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
+                            DESKTOP &amp; WEB · PWA
+                          </span>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="3" y="4" width="18" height="12" rx="2" fill="currentColor" fillOpacity="0.14" />
+                              <path d="M8 20h8M12 16v4" />
+                            </svg>
+                          </span>
+                        </div>
+                        <h3 className="font-display text-xl font-medium text-text leading-snug">
+                          Browser or Standalone Window
+                        </h3>
+                        <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                          Open straight in Chrome or Edge, or click <strong className="text-text font-medium">Install App</strong> in the address bar for a clean desktop window.
+                        </p>
+                      </div>
+                      <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                        <GetStartedCoinButton
+                          label="Get started"
+                          onNavigate={() => navigate('/tour')}
+                          coinSize={16}
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
+                        />
+                        <span className="font-mono text-[10px] text-muted">Mac · Win · Linux</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {activeStage === 3 && (
+                /* =========================================================================
+                   STAGE 3 · PRIVACY BY DESIGN, 3-STEP SETUP & FOOTER
+                   ========================================================================= */
+                <section id="privacy" className="py-2 space-y-6">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
+                        03 · Privacy &amp; Setup
+                      </p>
+                      <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-text">
+                        Private by design. Ready in minutes.
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {PRIVACY_RULES.map((item) => (
+                      <div
+                        key={item.title}
+                        className="rounded-2xl border border-line/80 bg-surface/65 backdrop-blur-sm p-4 space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-accent uppercase">
+                            {item.label}
+                          </span>
+                          <Icon name={item.icon} size={16} className="text-accent" />
+                        </div>
+                        <h3 className="font-display text-base font-medium text-text leading-snug">{item.title}</h3>
+                        <p className="text-xs text-muted leading-relaxed">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div id="guided-setup" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-3xl border border-line/80 bg-surface/65 backdrop-blur-md p-5 sm:p-7">
+                    <div className="lg:col-span-6 space-y-3.5">
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
+                        Guided setup
+                      </p>
+                      <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-text leading-[1.14]">
+                        Set up once, <span className="font-serif italic text-accent font-normal">use on every device.</span>
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted leading-relaxed max-w-lg">
+                        Open a Google Sheet, paste one <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">Code.gs</code> block, and connect Web or Android APK via QR or 1 tap.
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <GetStartedCoinButton
+                          label="Start the tour"
+                          onNavigate={() => navigate('/tour')}
+                          coinSize={18}
+                          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3 text-sm font-semibold text-on-accent shadow-lg shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
+                        />
+
+                        <SetupGuideButton className="glass-control group inline-flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold text-text hover:!border-accent/50 transition-colors" />
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-6 rounded-2xl border border-line bg-bg/85 p-4 space-y-2">
+                      <div className="flex items-center justify-between border-b border-line/60 pb-2 font-mono text-[10.5px] uppercase tracking-wider text-muted">
+                        <span>3-STEP CONNECTION FLOW</span>
+                        <span className="text-accent font-semibold">1 FILE · QR READY</span>
+                      </div>
+
+                      {SETUP_STEPS_PREVIEW.map((item) => (
+                        <div
+                          key={item.num}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-surface/70 px-3.5 py-2 text-xs"
                         >
-                          {isMuted ? 'Sound off' : 'Sound on'}
-                        </button>
-                      </div>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 font-mono text-[11px] font-bold text-accent">
+                              {item.num}
+                            </span>
+                            <span className="font-medium text-text truncate">{item.title}</span>
+                          </div>
+                          <span className="hidden sm:inline font-mono text-[11px] text-muted shrink-0">
+                            {item.detail}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  </>
-                )}
-              </div>
+                  </div>
 
-              {/* Tablet & Mobile Primary CTA (Uniform 2x2 Grid on Mobile, 4-across on Tablet) */}
-              <div className="xl:hidden flex flex-col items-center gap-4 pt-7 w-full">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full max-w-md sm:max-w-2xl">
-                  <GetStartedCoinButton
-                    onNavigate={() => navigate('/tour')}
-                    coinSize={18}
-                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-on-accent shadow-xl shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
-                  />
+                  {/* Minimal Footer embedded in final stage */}
+                  <footer className="w-full border-t border-line/60 pt-4 pb-2 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 text-center sm:text-left font-mono text-[11px] text-muted">
+                    <p>
+                      © {new Date().getFullYear()} Munshi · Open source under{' '}
+                      <a
+                        href="https://github.com/shreyaass/munshi/blob/main/LICENSE"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-text hover:text-accent underline underline-offset-2 transition-colors font-medium"
+                      >
+                        MIT License
+                      </a>.
+                    </p>
 
-                  <DownloadApkButton
-                    label="Download App"
-                    onClick={() => scrollToSection('platforms')}
-                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-accent/40 bg-accent/10 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-accent/18 transition-all cursor-pointer"
-                  />
-
-                  <WhatWeOfferButton
-                    onClick={() => scrollToSection('core-features')}
-                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-raised transition-all cursor-pointer"
-                  />
-
-                  <HowItWorksButton
-                    onClick={() => scrollToSection('how')}
-                    className="inline-flex w-full h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-line bg-surface/70 px-2.5 text-[12.5px] sm:text-[13px] font-semibold text-text hover:bg-raised transition-all cursor-pointer"
-                  />
-                </div>
-
-                <p className="text-xs text-muted pt-0.5 text-center">
-                  No sign-up. No login.{' '}
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('guided-setup')}
-                    className="text-accent font-medium underline decoration-accent/50 underline-offset-4 hover:brightness-110 transition cursor-pointer"
-                  >
-                    3 quick steps — ready in minutes.
-                  </button>
-                </p>
-              </div>
+                    <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('click');
+                          setAutoGuideOpen(true);
+                        }}
+                        className="hover:text-accent transition-colors cursor-pointer"
+                      >
+                        SMS Setup
+                      </button>
+                      <span className="opacity-40 select-none">·</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('click');
+                          navigate('/privacy');
+                        }}
+                        className="hover:text-text transition-colors cursor-pointer"
+                      >
+                        Privacy Policy
+                      </button>
+                      <span className="opacity-40 select-none">·</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('click');
+                          navigate('/terms');
+                        }}
+                        className="hover:text-text transition-colors cursor-pointer"
+                      >
+                        Terms
+                      </button>
+                      <span className="opacity-40 select-none">·</span>
+                      <a
+                        href="https://github.com/shreyaass/munshi/issues"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-text transition-colors inline-flex items-center gap-1"
+                      >
+                        <span>Report an issue</span>
+                        <span className="text-[10px] opacity-70">↗</span>
+                      </a>
+                    </div>
+                  </footer>
+                </section>
+              )}
             </div>
-          </div>
-        </section>
+          </motion.div>
+        </AnimatePresence>
 
-        <SectionDivider label="01 · FEATURES &amp; PREVIEW" />
-
-        {/* =========================================================================
-            SECTION 1 · WHAT YOU GET (Features + Live Ledger Preview)
-            ========================================================================= */}
-        <section id="features" className="py-12 sm:py-16 space-y-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
-                What Munshi does
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-text leading-[1.12]">
-                Everything your <span className="font-serif italic text-accent font-normal">ledger</span> needs.
-              </h2>
-              <p className="text-sm sm:text-base text-muted leading-relaxed">
-                Track daily spending, income, transfers, multi-account balances, monthly budgets, and rising-water goals — computed privately on your device from your own sheet.
-              </p>
-            </div>
-            <span className="font-mono text-xs text-muted">Live Ledger &amp; Goals Preview</span>
-          </div>
-
-          <LiveLedgerPreview />
-
-          <CaptureAndWidgetShowcase />
-
-          <FeatureExplorer capabilities={CAPABILITIES} />
-        </section>
-
-        <SectionDivider label="02 · HOW IT WORKS" />
-
-        {/* =========================================================================
-            SECTION 2 · HOW IT WORKS (Ecosystem Architecture Diagram + Fig. 2)
-            ========================================================================= */}
-        <section id="how" className="py-12 sm:py-16 space-y-10">
-          <div className="space-y-3 max-w-2xl">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
-              How it works
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-text leading-[1.12]">
-              App to Sheet. <span className="font-serif italic text-accent font-normal">Nothing in between.</span>
-            </h2>
-            <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Your data, your rules — what you earn, spend, and save stays strictly between your devices and your personal Google Sheet across Android, Web, and PWA.
-            </p>
-          </div>
-
-          <figure className="rounded-3xl border border-line/80 bg-surface/75 backdrop-blur-md p-6 sm:p-8 space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-11 items-center gap-4">
-              {/* Node 1: Devices */}
-              <div className="lg:col-span-3 rounded-2xl border border-line bg-bg/80 p-5 space-y-2.5 h-full">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent font-semibold">
-                    YOUR DEVICES
-                  </span>
-                  <Icon name="smartphone" size={18} className="text-accent" />
-                </div>
-                <h3 className="font-display text-xl font-medium text-text">Munshi App</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  Native Android APK, Web App &amp; installable PWA. Writes instantly offline to local IndexedDB and syncs smoothly.
-                </p>
-              </div>
-
-              <div className="lg:col-span-1 flex lg:flex-col items-center justify-center gap-1 py-1 text-accent font-mono text-[10px] text-center">
-                <span className="hidden lg:inline">HTTPS + Token</span>
-                <Icon name="sync_alt" size={20} className="rotate-90 lg:rotate-0" />
-                <span className="lg:hidden">Direct HTTPS + Token</span>
-              </div>
-
-              {/* Node 2: Script */}
-              <div className="lg:col-span-3 rounded-2xl border-2 border-accent/50 bg-accent/5 p-5 space-y-2.5 h-full">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent font-semibold">
-                    YOUR SHEET API
-                  </span>
-                  <Icon name="terminal" size={18} className="text-accent" />
-                </div>
-                <h3 className="font-display text-xl font-medium text-text">Apps Script</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  Lives inside your Google Sheet. Verifies your token, locks concurrent writes, and keeps formulas safe.
-                </p>
-              </div>
-
-              <div className="lg:col-span-1 flex lg:flex-col items-center justify-center gap-1 py-1 text-accent font-mono text-[10px] text-center">
-                <span className="hidden lg:inline">Two-Way Sync</span>
-                <Icon name="sync_alt" size={20} className="rotate-90 lg:rotate-0" />
-                <span className="lg:hidden">Reads &amp; Writes Rows</span>
-              </div>
-
-              {/* Node 3: Sheet */}
-              <div className="lg:col-span-3 rounded-2xl border border-line bg-bg/80 p-5 space-y-2.5 h-full">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-income font-semibold">
-                    YOUR DATABASE
-                  </span>
-                  <Icon name="table_chart" size={18} className="text-income" />
-                </div>
-                <h3 className="font-display text-xl font-medium text-text">Google Sheet</h3>
-                <p className="text-xs text-muted leading-relaxed">
-                  Clean spreadsheets inside your own Google Drive. Inspect rows, build charts, or export to Excel anytime.
-                </p>
-              </div>
-            </div>
-
-            <figcaption className="text-xs font-mono text-muted flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line/50">
-              <span>Direct peer-to-sheet flow across Android APK, Web &amp; PWA.</span>
-              <span>Zero middleman servers</span>
-            </figcaption>
-          </figure>
-
-          {/* 3-Box Platform Picker: iPhone · Android · Desktop & Web */}
-          <div id="platforms" className="scroll-mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Box 1: iPhone / iOS PWA */}
-            <div className="rounded-3xl border border-accent/35 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
-                    IPHONE · PWA WEB APP
-                  </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
-                    {/* Apple Logo SVG */}
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
-                    </svg>
-                  </span>
-                </div>
-                <h3 className="font-display text-xl font-medium text-text leading-snug">
-                  Add to Home Screen on iPhone
-                </h3>
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  No App Store needed — open Munshi in Safari, tap <strong className="text-text font-medium">Share → Add to Home Screen</strong>, and run full-screen offline as a PWA.
-                </p>
-              </div>
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                <GetStartedCoinButton
-                  label="Get started"
-                  onNavigate={() => navigate('/tour')}
-                  coinSize={16}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
-                />
-                <span className="font-mono text-[10px] text-muted">
-                  Safari · PDF / CSV
-                </span>
-              </div>
-            </div>
-
-            {/* Box 2: Android APK + PWA */}
-            <div className="rounded-3xl border border-income/45 bg-surface/85 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between shadow-sm">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-income">
-                    ANDROID · SIGNED APK &amp; WIDGETS
-                  </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-income">
-                    {/* Android Droid SVG */}
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M7.5 6.8L5.6 4.2M16.5 6.8L18.4 4.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-                      <path d="M4.5 16.5C4.5 10.6 7.8 6.8 12 6.8C16.2 6.8 19.5 10.6 19.5 16.5H4.5Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                      <circle cx="9.2" cy="12.4" r="1.1" fill="currentColor" />
-                      <circle cx="14.8" cy="12.4" r="1.1" fill="currentColor" />
-                    </svg>
-                  </span>
-                </div>
-                <h3 className="font-display text-xl font-medium text-text leading-snug">
-                  Widgets, Auto-Detect &amp; PDF Import
-                </h3>
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  Release-signed APK with <strong className="text-text font-medium">4×3 / 4×2 / 2×2 Home Widgets</strong>, <strong className="text-text font-medium">Share / Paste SMS + 9 PM Deck</strong>, Samsung Routines automation, Voice, Share-to-Scan, and PDF/XLSX import.
-                </p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-text">
-                    Signed Release v1.3.1
-                  </span>
-                  <span className="rounded-lg border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-muted">
-                    Play-Protect Safe
-                  </span>
-                </div>
-              </div>
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                <DownloadApkButton
-                  label="Download Signed APK"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-income/40 bg-income/10 px-4 text-xs font-semibold text-text hover:bg-income/18 hover:border-income transition-all cursor-pointer"
-                />
-                <GetStartedCoinButton
-                  label="Get started"
-                  onNavigate={() => navigate('/tour')}
-                  coinSize={15}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-text hover:border-accent/50 transition-all group cursor-pointer"
-                />
-              </div>
-            </div>
-
-            {/* Box 3: Desktop & Web App */}
-            <div className="rounded-3xl border border-line/80 bg-surface/80 backdrop-blur-md p-6 space-y-3.5 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent">
-                    DESKTOP &amp; WEB · PWA
-                  </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent">
-                    {/* Desktop Monitor SVG */}
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="12" rx="2" fill="currentColor" fillOpacity="0.14" />
-                      <path d="M8 20h8M12 16v4" />
-                    </svg>
-                  </span>
-                </div>
-                <h3 className="font-display text-xl font-medium text-text leading-snug">
-                  Use in browser or install on Desktop
-                </h3>
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                  Open straight in Chrome, Edge, or any browser—or click <strong className="text-text font-medium">Install App</strong> in the address bar for a fast standalone desktop window.
-                </p>
-              </div>
-              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                <GetStartedCoinButton
-                  label="Get started"
-                  onNavigate={() => navigate('/tour')}
-                  coinSize={16}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent shadow-sm hover:brightness-105 active:scale-[0.98] transition-all group cursor-pointer"
-                />
-                <span className="font-mono text-[10px] text-muted">
-                  Mac · Win · Linux
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <SectionDivider label="03 · PRIVACY BY DESIGN" />
-
-        {/* =========================================================================
-            SECTION 3 · PRIVACY BY DESIGN (Original Munshi Architecture Rules)
-            ========================================================================= */}
-        <section id="privacy" className="py-12 sm:py-16 space-y-10">
-          <div className="space-y-3 max-w-2xl">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
-              Privacy by design
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-text leading-[1.12]">
-              Built so no one sees your numbers except you.
-            </h2>
-            <p className="text-sm sm:text-base text-muted leading-relaxed">
-              Your financial records stay in your own Google Drive from day one — backed by verifiable, open-source code.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {PRIVACY_RULES.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-line/80 bg-surface/65 backdrop-blur-sm p-6 space-y-3"
+        {/* Right-edge Step Dots (Desktop) */}
+        <div
+          aria-label="Section progress"
+          className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-2.5"
+        >
+          {DECK_STAGES.map((st, idx) => {
+            const active = activeStage === idx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => goToStage(idx)}
+                title={`${st.badge} · ${st.label}`}
+                aria-label={`Go to ${st.label}`}
+                className="group flex items-center gap-2 py-0.5 cursor-pointer focus-visible:outline-none"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-accent uppercase">
-                    {item.label}
-                  </span>
-                  <Icon name={item.icon} size={18} className="text-accent" />
-                </div>
-                <h3 className="font-display text-xl font-medium text-text">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-muted leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <SectionDivider label="04 · 3-STEP SETUP" />
-
-        {/* =========================================================================
-            SECTION 4 · SETUP PREVIEW (3-Step Flow Figure + CTA)
-            ========================================================================= */}
-        <section id="guided-setup" className="scroll-mt-8 py-12 sm:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center rounded-3xl border border-line/80 bg-surface/65 backdrop-blur-md p-6 sm:p-10">
-            <div className="lg:col-span-6 space-y-5">
-              <p className="font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-accent">
-                Guided setup
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-text leading-[1.12]">
-                Set up once, <br className="hidden sm:inline" />
-                <span className="font-serif italic text-accent font-normal">use on every device.</span>
-              </h2>
-              <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl">
-                No file uploads, no hidden manifest settings — open a sheet, paste a single <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg border border-line">Code.gs</code> block, and connect Web or Android APK via QR or 1 tap.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <GetStartedCoinButton
-                  label="Start the tour"
-                  onNavigate={() => navigate('/tour')}
-                  coinSize={20}
-                  className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-accent px-8 py-4 text-sm sm:text-base font-semibold text-on-accent shadow-lg shadow-accent/25 hover:brightness-105 transition-all active:scale-[0.98] group cursor-pointer"
+                <span
+                  className={`block rounded-full transition-all duration-300 ${
+                    active
+                      ? 'h-6 w-2 bg-accent shadow-[0_0_10px_var(--accent)]'
+                      : 'h-2 w-2 bg-line group-hover:bg-accent/70'
+                  }`}
                 />
-
-                <SetupGuideButton className="group inline-flex items-center justify-center gap-2 rounded-2xl border border-line bg-bg/80 px-5 py-4 text-xs sm:text-sm font-semibold text-text hover:border-accent/50 transition-colors" />
-              </div>
-
-              <p className="text-xs text-muted">
-                No sign-ups, no logins — 3 quick steps and your ledger is live across devices.
-              </p>
-            </div>
-
-            {/* Fig. 3 — Clean 3-Step Munshi Flow Card */}
-            <figure className="lg:col-span-6">
-              <div className="rounded-2xl border border-line bg-bg/85 p-5 sm:p-6 space-y-3">
-                <div className="flex items-center justify-between border-b border-line/60 pb-3 font-mono text-[11px] uppercase tracking-wider text-muted">
-                  <span>3-STEP CONNECTION FLOW</span>
-                  <span className="text-accent font-semibold">1 FILE · QR READY</span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {SETUP_STEPS_PREVIEW.map((item) => (
-                    <div
-                      key={item.num}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-surface/70 px-3.5 py-2.5 text-xs"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 border border-accent/30 font-mono text-[11px] font-bold text-accent">
-                          {item.num}
-                        </span>
-                        <span className="font-medium text-text truncate">{item.title}</span>
-                      </div>
-                      <span className="hidden sm:inline font-mono text-[11px] text-muted shrink-0">
-                        {item.detail}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <figcaption className="mt-2.5 text-center font-mono text-[11px] text-muted">
-                Guided setup flow — connect Android APK, Web &amp; PWA to one sheet.
-              </figcaption>
-            </figure>
-          </div>
-        </section>
+              </button>
+            );
+          })}
+        </div>
       </main>
 
       {/* =========================================================================
-          MINIMAL SINGLE-LINE FOOTER (Links on top in mobile, single-line in tablet/desktop)
+          BOTTOM ELASTIC PULL BAR (60fps GPU smooth fill + clickable navigation)
           ========================================================================= */}
-      <footer className="mt-4 w-full border-t border-line/60 bg-surface/30 backdrop-blur-md py-5 sm:py-6 px-4 sm:px-6 md:px-10 transition-colors duration-300">
-        <div className="mx-auto flex w-full max-w-7xl flex-col-reverse md:flex-row items-center justify-between gap-3 text-center md:text-left font-mono text-[11px] sm:text-xs text-muted">
-          <p className="whitespace-normal sm:whitespace-nowrap">
-            © {new Date().getFullYear()} Munshi · Open source under{' '}
-            <a
-              href="https://github.com/shreyaass/munshi/blob/main/LICENSE"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-text hover:text-accent underline underline-offset-2 transition-colors font-medium whitespace-nowrap"
-            >
-              MIT License
-            </a>.
-          </p>
+      <div className="shrink-0 flex items-center justify-center px-4 pt-1 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)]">
+        {nextStageMeta ? (
+          <motion.button
+            type="button"
+            onClick={() => goToStage(activeStage + 1)}
+            style={{ scale: bottomPillScale }}
+            className="glass-control relative overflow-hidden inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-[11px] text-muted hover:text-text hover:!border-accent/50 transition-colors cursor-pointer"
+          >
+            <motion.span
+              aria-hidden="true"
+              style={{ scaleX: pullDownFillScale }}
+              className="origin-left absolute inset-0 bg-accent/25 pointer-events-none"
+            />
+            <span className="relative z-10">
+              Scroll · {nextStageMeta.badge} {nextStageMeta.label}
+            </span>
+            <Icon name="arrow_downward" size={13} className="relative z-10 text-accent" />
+          </motion.button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => goToStage(0)}
+            className="glass-control inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-[11px] text-accent hover:!border-accent transition-all cursor-pointer"
+          >
+            <Icon name="arrow_upward" size={13} />
+            <span>Back to Overview</span>
+          </button>
+        )}
+      </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-nowrap shrink-0 whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => {
-                sound.play('click');
-                navigate('/privacy');
-              }}
-              className="hover:text-text transition-colors"
+      {/* Android SMS Auto-Capture Guide Modal (Only shown when opened from Settings ?guide=automation or footer) */}
+      <AnimatePresence>
+        {autoGuideOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeAutoGuide}
+              className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+              className="relative z-10 flex w-full max-w-[480px] max-h-[85dvh] flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
             >
-              Privacy Policy
-            </button>
-            <span className="opacity-40 select-none">·</span>
-            <button
-              type="button"
-              onClick={() => {
-                sound.play('click');
-                navigate('/terms');
-              }}
-              className="hover:text-text transition-colors"
-            >
-              Terms
-            </button>
-            <span className="opacity-40 select-none">·</span>
-            <a
-              href="https://github.com/shreyaass/munshi/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-text transition-colors inline-flex items-center gap-1"
-            >
-              <span>Report an issue</span>
-              <span className="text-[10px] opacity-70">↗</span>
-            </a>
+              <div className="shrink-0 flex items-center justify-between border-b border-line/60 px-6 pt-5 pb-4">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent font-semibold">
+                    Play-Protect Safe · Offline
+                  </p>
+                  <h2 className="font-display text-xl font-medium text-text">
+                    Android SMS Auto-Capture Guide
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAutoGuide}
+                  aria-label="Close guide"
+                  className="glass-control flex h-8 w-8 items-center justify-center rounded-full border text-muted hover:text-text"
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+
+              <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs text-muted leading-relaxed">
+                <div className="rounded-2xl border border-line bg-raised/60 p-4 space-y-2">
+                  <div className="flex items-center gap-2 font-semibold text-text">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 font-mono text-[11px] text-accent">1</span>
+                    <span>Instant Zero-Setup (Any Android)</span>
+                  </div>
+                  <p>
+                    Highlight any bank SMS or open a GPay / PhonePe screenshot → tap <strong className="text-text">Share → Munshi</strong>. Amount, payee, and category auto-fill cleanly.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-line bg-raised/60 p-4 space-y-2">
+                  <div className="flex items-center gap-2 font-semibold text-text">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 font-mono text-[11px] text-accent">2</span>
+                    <span>Samsung Modes &amp; Routines (Hands-Free)</span>
+                  </div>
+                  <ol className="list-decimal pl-4 space-y-1">
+                    <li>Open <strong className="text-text">Modes and Routines → `+`</strong>.</li>
+                    <li><strong className="text-text">If:</strong> Notification received (Messages / Bank apps).</li>
+                    <li><strong className="text-text">Then:</strong> Open link → paste URI from Settings (<code className="text-text">munshi://log?queue=1&amp;text=...</code>).</li>
+                  </ol>
+                </div>
+
+                <div className="rounded-2xl border border-line bg-raised/60 p-4 space-y-2">
+                  <div className="flex items-center gap-2 font-semibold text-text">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 font-mono text-[11px] text-accent">3</span>
+                    <span>MacroDroid (Any Other Android)</span>
+                  </div>
+                  <ol className="list-decimal pl-4 space-y-1">
+                    <li>Trigger: <strong className="text-text">Notification Received</strong> on SMS/Bank apps.</li>
+                    <li>Action: <strong className="text-text">Open Website</strong> → <code className="text-text">munshi://log?queue=1&amp;text=&#123;notification&#125;</code> with URL Encode ON.</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div className="shrink-0 flex gap-2 border-t border-line/60 bg-surface px-6 pt-3.5 pb-5">
+                <a
+                  href="https://github.com/shreyaass/munshi/blob/main/docs/ANDROID_AUTO_CAPTURE.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => sound.play('click')}
+                  className="glass-control flex-1 text-center rounded-xl border py-2.5 text-xs font-semibold text-text"
+                >
+                  Open GitHub Guide ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={closeAutoGuide}
+                  className="glass-fab flex-1 rounded-xl py-2.5 text-xs font-semibold"
+                >
+                  Got it
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      </footer>
+        )}
+      </AnimatePresence>
 
-      {/* Sticky Floating Back to Top Icon Button */}
+      {/* Sticky Floating Back to Top Icon Button (visible on Stages 1–3) */}
       <button
         type="button"
-        onClick={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          sound.play('click');
-        }}
+        onClick={() => goToStage(0)}
         aria-label="Back to top"
         title="Back to top"
-        className={`fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-40 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-line bg-surface/90 text-text shadow-xl backdrop-blur-md transition-all duration-300 hover:bg-raised hover:border-accent hover:text-accent hover:-translate-y-0.5 active:scale-95 ${
-          showScrollTop
+        className={`fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-line bg-surface/90 text-text shadow-xl backdrop-blur-md transition-all duration-300 hover:bg-raised hover:border-accent hover:text-accent hover:-translate-y-0.5 active:scale-95 cursor-pointer ${
+          activeStage > 0
             ? 'opacity-100 scale-100 pointer-events-auto'
             : 'opacity-0 scale-75 pointer-events-none'
         }`}

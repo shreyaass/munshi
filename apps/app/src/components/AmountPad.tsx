@@ -1,3 +1,5 @@
+import { sound } from '../lib/sound';
+
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'] as const;
 
 interface AmountPadProps {
@@ -37,8 +39,8 @@ export function AmountPad({ value, onChange }: AmountPadProps) {
         <button
           key={key}
           type="button"
-          onClick={() => onChange(applyKey(value, key))}
-          className="flex h-full min-h-0 items-center justify-center rounded-xl bg-raised font-mono text-xl font-semibold text-text transition active:scale-95 active:bg-line dark:active:bg-line"
+          onClick={() => { sound.play('click'); onChange(applyKey(value, key)); }}
+          className="glass-control flex h-full min-h-0 items-center justify-center rounded-xl font-mono text-xl font-semibold text-text transition active:scale-95"
           aria-label={key === '⌫' ? 'Backspace' : key}
         >
           {key}

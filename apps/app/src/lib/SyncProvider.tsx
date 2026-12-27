@@ -25,8 +25,6 @@ interface SyncContextValue {
 
 const SyncContext = createContext<SyncContextValue | null>(null);
 
-const SYNC_INTERVAL_MS = 60_000;
-
 export function SyncProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [lastResult, setLastResult] = useState<SyncResult | null>(null);
@@ -88,7 +86,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return task;
   }, [refreshPending]);
 
-  // First sync on launch, whenever connection changes, on focus, and on a slow timer while open.
+  // Event-driven sync: on launch, connection change, tab focus/resume, reconnect, and writes.
   useEffect(() => {
     void syncNow();
 
@@ -109,15 +107,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     window.addEventListener('em:connection', onConnectionChange);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void syncNow();
-    }, SYNC_INTERVAL_MS);
 
     return () => {
       window.removeEventListener('em:connection', onConnectionChange);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
-      window.clearInterval(timer);
     };
   }, [syncNow]);
 

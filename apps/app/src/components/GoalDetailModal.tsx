@@ -8,6 +8,7 @@ import {
   parseToPaise,
   todayISO,
 } from '@em/core';
+import { ErrorBanner } from './ErrorBanner';
 import { Icon } from './Icon';
 import { resolveGoalIcon } from './GoalCard';
 import { CustomSelect } from './CustomSelect';
@@ -59,6 +60,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
   const [contributeAmount, setContributeAmount] = useState('');
   const [fromAccountId, setFromAccountId] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Edit fields
   const [editName, setEditName] = useState('');
@@ -93,6 +95,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
       setIsEditing(false);
       setContributeOpen(false);
       setContributeAmount('');
+      setError(null);
       if (accounts.length > 0) {
         setFromAccountId(asString(accounts[0].id));
       }
@@ -136,6 +139,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
   async function handleSaveEdit() {
     if (!goalId || !editName.trim() || busy) return;
     setBusy(true);
+    setError(null);
     try {
       const parsedTarget = parseToPaise(editTargetStr) ?? targetPaise;
       await updateGoal(goalId, {
@@ -149,6 +153,8 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
       });
       void syncNow();
       setIsEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save changes. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -158,10 +164,13 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
     if (!goalId || busy) return;
     if (!window.confirm(`Delete "${asString(goal?.name)}"? Past contributions will be preserved.`)) return;
     setBusy(true);
+    setError(null);
     try {
       await deleteGoal(goalId);
       void syncNow();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete goal. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -172,6 +181,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
     const amount = parseToPaise(contributeAmount);
     if (!amount || amount <= 0 || !fromAccountId) return;
     setBusy(true);
+    setError(null);
     try {
       await addContribution({
         goalId,
@@ -185,6 +195,8 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
       setContributeAmount('');
       setContributeOpen(false);
       void syncNow();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add contribution. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -210,8 +222,9 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-          className="relative z-10 w-full max-w-[460px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-line bg-surface p-6 shadow-2xl space-y-5"
+          className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
         >
+          <div className="no-scrollbar max-h-[85dvh] overflow-y-auto p-6 space-y-5">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -234,12 +247,12 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setIsEditing(!isEditing)}
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
-                  isEditing ? 'bg-accent text-on-accent' : 'text-muted hover:bg-raised hover:text-text'
+                onClick={() => { sound.play('click'); setIsEditing(!isEditing); }}
+                className={`glass-control flex h-8 w-8 items-center justify-center rounded-full transition ${
+                  isEditing ? '!bg-accent !border-accent !text-on-accent' : 'text-muted hover:text-text'
                 }`}
                 title={isEditing ? 'Cancel editing' : 'Edit goal'}
               >
@@ -247,18 +260,20 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition"
               >
                 <Icon name="close" size={18} />
               </button>
             </div>
           </div>
 
+          <ErrorBanner message={error} onDismiss={() => setError(null)} />
+
           {!isEditing ? (
             <>
               {/* Progress Summary Card */}
-              <div className="rounded-[20px] border border-line bg-raised/50 p-5 space-y-3">
+              <div className="tactile-card rounded-[20px] border border-line bg-raised/50 p-5 space-y-3" data-ripple="true">
                 <div className="flex items-baseline justify-between">
                   <div>
                     <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Total Saved</span>
@@ -306,8 +321,8 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                     <span className="text-xs font-semibold text-text">Add money towards this goal</span>
                     <button
                       type="button"
-                      onClick={() => setContributeOpen(false)}
-                      className="text-xs text-muted hover:text-text"
+                      onClick={() => { sound.play('click'); setContributeOpen(false); }}
+                      className="glass-control rounded-full px-2.5 py-1 text-xs text-muted hover:text-text"
                     >
                       Cancel
                     </button>
@@ -332,6 +347,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                         inputMode="numeric"
                         value={contributeAmount}
                         onChange={(e) => setContributeAmount(e.target.value.replace(/\D/g, ''))}
+                        onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                         placeholder="e.g. 5000"
                         className="w-full rounded-lg bg-surface border border-line px-2.5 py-1.5 text-xs font-mono text-text outline-none mt-1"
                       />
@@ -341,7 +357,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                     type="button"
                     onClick={handleAddContribution}
                     disabled={busy || !contributeAmount}
-                    className="w-full rounded-xl bg-accent py-2 text-xs font-semibold text-on-accent transition active:scale-95 disabled:opacity-50"
+                    className="glass-fab w-full rounded-xl py-2 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
                   >
                     {busy ? 'Saving…' : 'Record Contribution'}
                   </button>
@@ -349,8 +365,8 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
               ) : (
                 <button
                   type="button"
-                  onClick={() => setContributeOpen(true)}
-                  className="flex items-center justify-center gap-1.5 w-full rounded-xl border border-line bg-raised py-2.5 text-xs font-semibold text-text hover:bg-line transition"
+                  onClick={() => { sound.play('click'); setContributeOpen(true); }}
+                  className="glass-control flex items-center justify-center gap-1.5 w-full rounded-xl py-2.5 text-xs font-semibold text-text transition"
                 >
                   <Icon name="add" size={15} />
                   <span>Contribute to this goal</span>
@@ -436,6 +452,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                   className="w-full rounded-xl bg-raised border border-line px-3.5 py-2.5 text-sm text-text outline-none focus:border-accent mt-1"
                 />
               </div>
@@ -458,12 +475,12 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                     <button
                       key={item.name}
                       type="button"
-                      onClick={() => setEditEmoji(item.name)}
+                      onClick={() => { sound.play('click'); setEditEmoji(item.name); }}
                       title={item.label}
-                      className={`h-9 w-9 rounded-xl flex items-center justify-center transition ${
+                      className={`glass-control h-9 w-9 rounded-xl flex items-center justify-center transition ${
                         editEmoji === item.name
-                          ? 'bg-accent/25 border border-accent text-accent ring-1 ring-accent'
-                          : 'bg-raised border border-line/60 text-muted hover:text-text hover:bg-line/40'
+                          ? '!bg-accent/25 !border-accent !text-accent ring-1 ring-accent'
+                          : 'text-muted hover:text-text'
                       }`}
                     >
                       <Icon name={item.name} size={18} />
@@ -480,6 +497,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                   inputMode="numeric"
                   value={editTargetStr}
                   onChange={(e) => setEditTargetStr(e.target.value.replace(/\D/g, ''))}
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                   className="w-full rounded-xl bg-raised border border-line px-3.5 py-2.5 text-sm font-mono text-text outline-none focus:border-accent mt-1"
                 />
               </div>
@@ -554,7 +572,7 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                   type="button"
                   onClick={handleDeleteGoal}
                   disabled={busy}
-                  className="rounded-xl border border-expense/50 px-4 py-2.5 text-xs font-semibold text-expense hover:bg-expense/10 transition"
+                  className="glass-control rounded-xl !border-expense/50 px-4 py-2.5 text-xs font-semibold text-expense hover:!bg-expense/10 transition"
                 >
                   Delete goal
                 </button>
@@ -562,13 +580,14 @@ export function GoalDetailModal({ goalId, open, onClose }: GoalDetailModalProps)
                   type="button"
                   onClick={handleSaveEdit}
                   disabled={busy || !editName.trim()}
-                  className="flex-1 rounded-xl bg-accent py-2.5 text-xs font-semibold text-on-accent transition active:scale-95 disabled:opacity-50"
+                  className="glass-fab flex-1 rounded-xl py-2.5 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
                 >
                   {busy ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </div>
           )}
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

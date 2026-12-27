@@ -80,16 +80,19 @@ export function SegmentedLimitBar({
       {Array.from({ length: totalSegments }, (_, i) => {
         const isFilled = i < filledCount;
         const color = getSegmentColor(i, totalSegments, percent, isOver);
+        // Symmetrical center bulge: 18px at both ends -> 26px at middle
+        const archHeight = 18 + Math.round(Math.sin((i / Math.max(1, totalSegments - 1)) * Math.PI) * 8);
 
         return (
           <div
             key={i}
-            className={`h-[22px] w-[2.5px] sm:w-[3px] rounded-full transition-all duration-300 ${
+            className={`w-[2.5px] sm:w-[3px] rounded-full transition-all duration-300 ${
               isFilled
                 ? 'opacity-100'
                 : 'bg-line/60 dark:bg-white/15 opacity-60'
             }`}
             style={{
+              height: `${archHeight}px`,
               backgroundColor: isFilled ? color : undefined,
               boxShadow: isFilled && (i === filledCount - 1 || isOver) ? `0 0 6px ${glowColor}` : undefined,
             }}

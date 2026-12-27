@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   AlertTriangle,
+  CheckCircle2,
   ClipboardPaste,
   Loader2,
   Mic,
   ScanLine,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { ParsedReceipt } from '@em/core';
@@ -205,15 +205,15 @@ export function ReceiptAssistBar({
       <div className="flex items-center gap-1.5 flex-wrap">
         <button
           type="button"
-          onClick={() => void handleVoiceClick()}
+          onClick={() => { sound.play('click'); void handleVoiceClick(); }}
           disabled={isBusy && busyMode !== 'voice'}
           title={voiceSupported ? 'Dictate entry with microphone' : 'Voice dictation requires Chrome, Edge, Safari (HTTPS), or Android app'}
-          className={`inline-flex items-center gap-1.5 rounded-full border font-medium transition disabled:opacity-70 ${
+          className={`glass-control inline-flex items-center gap-1.5 rounded-full font-medium transition disabled:opacity-70 ${
             busyMode === 'voice'
-              ? 'border-accent bg-accent/15 text-accent'
+              ? '!border-accent !bg-accent/15 !text-accent'
               : voiceSupported
-                ? 'border-line bg-raised text-text hover:border-accent/60 hover:text-accent'
-                : 'border-line bg-raised/60 text-muted hover:text-text'
+                ? 'text-text hover:text-accent'
+                : 'text-muted hover:text-text opacity-80'
           } ${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}
         >
           <Mic className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-accent`} strokeWidth={2} />
@@ -222,10 +222,10 @@ export function ReceiptAssistBar({
 
         <button
           type="button"
-          onClick={() => void handleScanClick()}
+          onClick={() => { sound.play('click'); void handleScanClick(); }}
           disabled={isBusy}
           title="Upload or paste (Ctrl+V) a payment screenshot"
-          className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-raised font-medium text-text hover:border-accent/60 hover:text-accent transition disabled:opacity-60 ${
+          className={`glass-control inline-flex items-center gap-1.5 rounded-full font-medium text-text hover:text-accent transition disabled:opacity-60 ${
             compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
           }`}
         >
@@ -240,11 +240,12 @@ export function ReceiptAssistBar({
         <button
           type="button"
           onClick={() => {
+            sound.play('click');
             setPasteOpen((v) => !v);
             setError(null);
           }}
           disabled={isBusy}
-          className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-raised font-medium text-muted hover:border-accent/60 hover:text-text transition disabled:opacity-60 ${
+          className={`glass-control inline-flex items-center gap-1.5 rounded-full font-medium text-muted hover:text-text transition disabled:opacity-60 ${
             compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
           }`}
         >
@@ -266,6 +267,7 @@ export function ReceiptAssistBar({
           <textarea
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
+            onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
             rows={3}
             placeholder="Paste bank SMS or copied GPay / PhonePe receipt text..."
             className="w-full rounded-lg border border-line bg-bg px-2.5 py-2 text-xs text-text placeholder:text-muted/60 outline-none focus:border-accent resize-none"
@@ -274,18 +276,19 @@ export function ReceiptAssistBar({
             <button
               type="button"
               onClick={() => {
+                sound.play('click');
                 setPasteOpen(false);
                 setPasteText('');
               }}
-              className="px-2.5 py-1 text-[11px] font-medium text-muted hover:text-text"
+              className="glass-control rounded-lg px-2.5 py-1 text-[11px] font-medium text-muted hover:text-text"
             >
               Cancel
             </button>
             <button
               type="button"
-              onClick={() => void handlePasteSubmit()}
+              onClick={() => { sound.play('click'); void handlePasteSubmit(); }}
               disabled={!pasteText.trim() || isBusy}
-              className="rounded-lg bg-accent px-3 py-1 text-[11px] font-semibold text-on-accent disabled:opacity-50"
+              className="glass-fab rounded-lg px-3 py-1 text-[11px] font-semibold disabled:opacity-50"
             >
               Auto-fill entry
             </button>
@@ -317,7 +320,7 @@ export function ReceiptAssistBar({
               ) : scannedBanner.source === 'voice' ? (
                 <Mic className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
               ) : (
-                <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
+                <CheckCircle2 className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2} />
               )}
               <span className="truncate">
                 {scannedBanner.isDuplicate

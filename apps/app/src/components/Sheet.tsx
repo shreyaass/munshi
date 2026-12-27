@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { sound } from '../lib/sound';
 
 interface SheetProps {
   open: boolean;
@@ -54,14 +55,14 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
               <h2 className="font-display text-[18px] text-text">{title}</h2>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => { sound.play('click'); onClose(); }}
                 aria-label="Close"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-muted transition active:scale-95"
+                className="glass-control flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted hover:text-text transition active:scale-95"
               >
                 <Icon name="close" size={18} />
               </button>
             </div>
-            <div className="max-h-[70vh] overflow-y-auto px-4 pb-4">{children}</div>
+            <div className="max-h-[75dvh] overflow-y-auto px-4 pb-4">{children}</div>
             {footer && <div className="border-t border-line px-4 py-3 ">{footer}</div>}
           </motion.div>
         </div>

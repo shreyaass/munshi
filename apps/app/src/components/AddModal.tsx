@@ -14,6 +14,7 @@ import {
   todayISO,
 } from '@em/core';
 import { Icon } from './Icon';
+import { CategoryIcon } from './CategoryIcon';
 import { CustomDatePicker } from './CustomDatePicker';
 import { AddCategoryModal } from './AddCategoryModal';
 import { ReceiptAssistBar, type ScannedBannerInfo } from './ReceiptAssistBar';
@@ -284,36 +285,37 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="relative z-10 w-full max-w-[440px] max-h-[92vh] overflow-y-auto rounded-[20px] border border-line bg-surface p-6 shadow-2xl"
+            className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
           >
+            <div className="no-scrollbar max-h-[85dvh] overflow-y-auto p-6">
             {/* Header */}
             <div className="flex items-center justify-between pb-4">
               <h2 className="font-display text-xl font-medium text-text">Add entry</h2>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition"
               >
                 <Icon name="close" size={18} />
               </button>
             </div>
 
             {/* Direction toggle */}
-            <div className="grid grid-cols-2 gap-1 rounded-[12px] bg-raised p-1">
+            <div className="glass-tabs grid grid-cols-2 gap-1 rounded-[12px] p-1">
               <button
                 type="button"
-                onClick={() => setDirection('expense')}
-                className={`rounded-[10px] py-1.5 text-xs font-semibold transition ${
-                  direction === 'expense' ? 'bg-accent text-on-accent shadow-sm' : 'text-muted'
+                onClick={() => { sound.play('click'); setDirection('expense'); }}
+                className={`glass-tab rounded-[10px] py-1.5 text-xs font-semibold ${
+                  direction === 'expense' ? 'glass-tab-active text-accent' : 'border border-transparent text-muted hover:text-text'
                 }`}
               >
                 Expense
               </button>
               <button
                 type="button"
-                onClick={() => setDirection('income')}
-                className={`rounded-[10px] py-1.5 text-xs font-semibold transition ${
-                  direction === 'income' ? 'bg-income text-white shadow-sm' : 'text-muted'
+                onClick={() => { sound.play('click'); setDirection('income'); }}
+                className={`glass-tab rounded-[10px] py-1.5 text-xs font-semibold ${
+                  direction === 'income' ? 'glass-tab-active text-income' : 'border border-transparent text-muted hover:text-text'
                 }`}
               >
                 Income
@@ -348,6 +350,7 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                     const val = e.target.value.replace(/[^0-9.]/g, '');
                     setAmount(val);
                   }}
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && canSave) void handleSave();
                   }}
@@ -381,8 +384,8 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                   </span>
                   <button
                     type="button"
-                    onClick={() => setCatModalOpen(true)}
-                    className="shrink-0 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent hover:brightness-105"
+                    onClick={() => { sound.play('click'); setCatModalOpen(true); }}
+                    className="glass-fab shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                   >
                     + Add category
                   </button>
@@ -393,26 +396,32 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                     const id = asString(c.id);
                     const isSelected = id === categoryId;
                     const iconEmoji = asString(c.icon);
+                    const catName = asString(c.name);
                     return (
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setCategoryId(id)}
-                        className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        onClick={() => { sound.play('click'); setCategoryId(id); }}
+                        className={`glass-control flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                           isSelected
-                            ? 'border border-accent/60 bg-accent/15 text-accent'
-                            : 'border border-line bg-raised text-muted hover:text-text'
+                            ? '!border-accent/60 !bg-accent/15 !text-accent'
+                            : 'text-muted hover:text-text'
                         }`}
                       >
-                        {iconEmoji && <span>{iconEmoji}</span>}
-                        <span>{asString(c.name)}</span>
+                        <CategoryIcon
+                          icon={iconEmoji}
+                          name={catName}
+                          size={14}
+                          className={isSelected ? 'text-accent' : 'text-muted'}
+                        />
+                        <span>{catName}</span>
                       </button>
                     );
                   })}
                   <button
                     type="button"
-                    onClick={() => setCatModalOpen(true)}
-                    className="flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1.5 text-xs font-medium text-muted hover:border-accent/60 hover:text-accent transition"
+                    onClick={() => { sound.play('click'); setCatModalOpen(true); }}
+                    className="glass-control flex items-center gap-1 rounded-full border-dashed px-3 py-1.5 text-xs font-medium text-muted hover:text-accent transition"
                   >
                     <Icon name="add" size={14} />
                     <span>Add category</span>
@@ -434,11 +443,11 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setAccountId(id)}
-                      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                      onClick={() => { sound.play('click'); setAccountId(id); }}
+                      className={`glass-control flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                         isSelected
-                          ? 'border border-accent/60 bg-accent/15 text-accent'
-                          : 'border border-line bg-raised text-muted hover:text-text'
+                          ? '!border-accent/60 !bg-accent/15 !text-accent'
+                          : 'text-muted hover:text-text'
                       }`}
                     >
                       <span>{asString(a.name)}</span>
@@ -508,8 +517,8 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                     {/* Split Rest by Priority Action */}
                     <button
                       type="button"
-                      onClick={handleSplitByPriority}
-                      className="rounded-full border border-accent/60 bg-accent/10 px-3 py-1 text-[11px] font-semibold text-accent hover:bg-accent/20 transition"
+                      onClick={() => { sound.play('click'); handleSplitByPriority(); }}
+                      className="glass-control rounded-full !border-accent/60 !bg-accent/10 px-3 py-1 text-[11px] font-semibold text-accent transition"
                     >
                       Split the rest by priority
                     </button>
@@ -559,8 +568,8 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
               {!noteOpen && !note ? (
                 <button
                   type="button"
-                  onClick={() => setNoteOpen(true)}
-                  className="flex items-center gap-1.5 rounded-full border border-line bg-raised px-3 py-1.5 text-xs text-muted hover:text-text transition"
+                  onClick={() => { sound.play('click'); setNoteOpen(true); }}
+                  className="glass-control flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted hover:text-text transition"
                 >
                   <Icon name="edit_note" size={15} />
                   <span>Add a note</span>
@@ -571,6 +580,7 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
                   autoFocus={noteOpen}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                   placeholder="Payee or note..."
                   className="flex-1 rounded-full border border-line bg-raised px-3 py-1.5 text-xs text-text placeholder:text-muted outline-none focus:border-accent"
                 />
@@ -584,12 +594,13 @@ export function AddModal({ open, onClose, defaultDirection = 'expense' }: AddMod
               disabled={!canSave}
               className={`w-full rounded-[14px] py-3 text-sm font-semibold transition active:scale-[0.99] ${
                 canSave
-                  ? 'bg-accent text-on-accent shadow-md hover:brightness-105'
-                  : 'bg-raised text-muted cursor-not-allowed'
+                  ? 'glass-fab shadow-md'
+                  : 'bg-raised text-muted cursor-not-allowed border border-line opacity-60'
               }`}
             >
               {busy ? 'Saving…' : `Save ${direction}`}
             </button>
+            </div>
           </motion.div>
 
           <AddCategoryModal

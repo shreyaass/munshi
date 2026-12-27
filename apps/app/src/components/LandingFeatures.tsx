@@ -292,7 +292,9 @@ function FeatureSvgAnimation({ anim }: { anim: FeatureAnimKey }) {
 
 export function FeatureExplorer({ capabilities }: { capabilities: LandingCapability[] }) {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const activeItem = activeIdx !== null ? capabilities[activeIdx] ?? null : null;
+  const visibleItems = expanded || capabilities.length <= 6 ? capabilities : capabilities.slice(0, 6);
 
   useEffect(() => {
     if (activeIdx === null) return;
@@ -312,16 +314,29 @@ export function FeatureExplorer({ capabilities }: { capabilities: LandingCapabil
   }, [activeIdx, capabilities.length]);
 
   return (
-    <div id="core-features" className="scroll-mt-8 space-y-3">
-      <div className="flex items-center justify-between px-0.5">
+    <div id="core-features" className="scroll-mt-8 space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-          Core Features · Tap any tile for preview
+          Core Features · Tap any tile to preview
         </span>
+        {capabilities.length > 6 && (
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setExpanded((v) => !v);
+            }}
+            className="glass-control inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-semibold text-accent transition cursor-pointer"
+          >
+            <span>{expanded ? 'Show top 6' : `Show all ${capabilities.length}`}</span>
+            <Icon name={expanded ? 'expand_less' : 'expand_more'} size={14} />
+          </button>
+        )}
       </div>
 
-      {/* Compact Label-Only Tiles (Grid height stays fixed — opens centered Popup on click) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {capabilities.map((c, idx) => (
+      {/* Compact Label-Only Tiles (opens centered Popup on click) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        {visibleItems.map((c, idx) => (
           <button
             key={c.num}
             type="button"
@@ -329,17 +344,17 @@ export function FeatureExplorer({ capabilities }: { capabilities: LandingCapabil
               sound.play('click');
               setActiveIdx(idx);
             }}
-            className="group rounded-2xl border border-line/80 bg-surface/65 backdrop-blur-sm p-5 text-left flex items-center justify-between gap-3 hover:border-accent/60 hover:bg-surface/90 active:scale-[0.99] transition-all cursor-pointer"
+            className="group rounded-2xl border border-line/80 bg-surface/70 backdrop-blur-sm px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:border-accent/60 hover:bg-surface/95 active:scale-[0.99] transition-all cursor-pointer"
           >
-            <div className="space-y-1 min-w-0">
-              <span className="font-mono text-[11px] font-semibold text-accent block">{c.num}</span>
-              <h3 className="font-display text-base sm:text-lg font-medium text-text leading-snug group-hover:text-accent transition-colors">
+            <div className="space-y-0.5 min-w-0">
+              <span className="font-mono text-[10.5px] font-semibold text-accent block">{c.num}</span>
+              <h3 className="font-display text-sm sm:text-base font-medium text-text leading-snug group-hover:text-accent transition-colors">
                 {c.title}
               </h3>
             </div>
 
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent group-hover:border-accent/50 transition-colors">
-              <Icon name={c.icon} size={19} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent group-hover:border-accent/50 transition-colors">
+              <Icon name={c.icon} size={18} />
             </span>
           </button>
         ))}

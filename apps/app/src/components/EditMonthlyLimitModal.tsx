@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatPaise, parseToPaise } from '@em/core';
+import { ErrorBanner } from './ErrorBanner';
 import { Icon } from './Icon';
 import { setLocalMeta, setSpendingCap, useMetaValue, useTabRows, useTransactions } from '../lib/repo';
 import {
@@ -12,6 +13,7 @@ import {
   serializeLimitAccountIds,
 } from '../lib/analytics';
 import { useSync } from '../lib/SyncProvider';
+import { sound } from '../lib/sound';
 
 interface EditMonthlyLimitModalProps {
   open: boolean;
@@ -29,6 +31,7 @@ export function EditMonthlyLimitModal({
   const { syncNow } = useSync();
   const [amountStr, setAmountStr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const savedAccountMeta = useMetaValue('monthly_limit_account_id', 'ALL');
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
@@ -58,6 +61,7 @@ export function EditMonthlyLimitModal({
     if (open) {
       setAmountStr(currentLimitPaise > 0 ? String(Math.round(currentLimitPaise / 100)) : '20000');
       setSelectedIds(parseLimitAccountIds(savedAccountMeta));
+      setError(null);
     }
   }, [open, currentLimitPaise, savedAccountMeta]);
 
@@ -95,6 +99,7 @@ export function EditMonthlyLimitModal({
   async function handleSave() {
     if (!canSave) return;
     setBusy(true);
+    setError(null);
     try {
       await setSpendingCap({
         categoryId: 'ALL',
@@ -103,6 +108,8 @@ export function EditMonthlyLimitModal({
       await setLocalMeta('monthly_limit_account_id', serializeLimitAccountIds(normalizedSelectedIds));
       void syncNow();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update monthly limit. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -125,8 +132,9 @@ export function EditMonthlyLimitModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="relative z-10 w-full max-w-[440px] rounded-[24px] border border-line bg-surface p-6 shadow-2xl space-y-5"
+            className="relative z-10 w-full max-w-[440px] overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
           >
+            <div className="no-scrollbar max-h-[85dvh] overflow-y-auto p-6 space-y-5">
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
@@ -135,8 +143,8 @@ export function EditMonthlyLimitModal({
               </div>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition"
               >
                 <Icon name="close" size={18} />
               </button>
@@ -144,7 +152,7 @@ export function EditMonthlyLimitModal({
 
             {/* Multi-select Account Selector */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2 pr-1">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
                   Track against account(s)
                 </span>
@@ -152,14 +160,14 @@ export function EditMonthlyLimitModal({
                   {formatPaise(selectedAccountBalance, 'en-IN', 'INR', { decimals: false })} available
                 </span>
               </div>
-              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto py-0.5 pr-1">
                 <button
                   type="button"
-                  onClick={() => setSelectedIds(null)}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  onClick={() => { sound.play('click'); setSelectedIds(null); }}
+                  className={`glass-control flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     normalizedSelectedIds === null
-                      ? 'border border-accent bg-accent/15 text-accent'
-                      : 'border border-line bg-raised text-muted hover:text-text'
+                      ? '!border-accent !bg-accent/15 !text-accent'
+                      : 'text-muted hover:text-text'
                   }`}
                 >
                   {normalizedSelectedIds === null && <Icon name="check" size={14} />}
@@ -176,11 +184,11 @@ export function EditMonthlyLimitModal({
                     <button
                       key={id}
                       type="button"
-                      onClick={() => toggleAccount(id)}
-                      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                      onClick={() => { sound.play('click'); toggleAccount(id); }}
+                      className={`glass-control flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                         isSelected
-                          ? 'border border-accent bg-accent/15 text-accent'
-                          : 'border border-line bg-raised text-muted hover:text-text'
+                          ? '!border-accent !bg-accent/15 !text-accent'
+                          : 'text-muted hover:text-text'
                       }`}
                     >
                       {isSelected && <Icon name="check" size={14} />}
@@ -204,6 +212,7 @@ export function EditMonthlyLimitModal({
                   autoFocus
                   value={amountStr}
                   onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, ''))}
+                  onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && canSave) void handleSave();
                   }}
@@ -239,11 +248,11 @@ export function EditMonthlyLimitModal({
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setAmountStr(String(preset / 100))}
-                      className={`rounded-full px-3 py-1.5 text-xs font-mono transition ${
+                      onClick={() => { sound.play('click'); setAmountStr(String(preset / 100)); }}
+                      className={`glass-control rounded-full px-3 py-1.5 text-xs font-mono transition ${
                         isSelected
-                          ? 'border border-accent bg-accent text-on-accent font-semibold'
-                          : 'border border-line bg-raised text-muted hover:text-text'
+                          ? '!border-accent !bg-accent !text-on-accent font-semibold'
+                          : 'text-muted hover:text-text'
                       }`}
                     >
                       {formatPaise(preset, 'en-IN', 'INR', { decimals: false })}
@@ -254,14 +263,15 @@ export function EditMonthlyLimitModal({
             </div>
 
             {/* CTA */}
-            <div className="pt-2">
+            <div className="pt-2 space-y-2.5">
+              <ErrorBanner message={error} onDismiss={() => setError(null)} />
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={!canSave}
                 className={`w-full rounded-[14px] py-3 text-sm font-semibold transition active:scale-[0.99] shadow-md ${
                   canSave
-                    ? 'bg-accent text-on-accent hover:brightness-105 cursor-pointer'
+                    ? 'glass-fab cursor-pointer'
                     : 'bg-raised text-muted cursor-not-allowed border border-line opacity-60'
                 }`}
               >
@@ -271,6 +281,7 @@ export function EditMonthlyLimitModal({
                     ? 'Limit exceeds available balance'
                     : 'Save monthly limit'}
               </button>
+            </div>
             </div>
           </motion.div>
         </div>

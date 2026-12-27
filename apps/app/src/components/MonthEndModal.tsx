@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   currentMonthKey,
@@ -10,10 +10,12 @@ import {
   splitProportionally,
   todayISO,
 } from '@em/core';
+import { ErrorBanner } from './ErrorBanner';
 import { Icon } from './Icon';
-import { addContribution, recordClosedPeriod, useTabRows, useTransactions } from '../lib/repo';
+import { addContribution, recordClosedPeriod, useMetaValue, useTabRows, useTransactions } from '../lib/repo';
 import { asBool, asNumber, asString, monthTotals } from '../lib/analytics';
 import { useSync } from '../lib/SyncProvider';
+import { sound } from '../lib/sound';
 
 interface MonthEndModalProps {
   open: boolean;
@@ -24,8 +26,17 @@ interface MonthEndModalProps {
 export function MonthEndModal({ open, onClose, monthKey }: MonthEndModalProps) {
   const { syncNow } = useSync();
   const targetMonth = monthKey ?? currentMonthKey();
+  const preferredCloseMode = useMetaValue('auto_close_mode', 'ask');
   const [mode, setMode] = useState<'priority' | 'proportional'>('priority');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setMode(preferredCloseMode === 'proportional' ? 'proportional' : 'priority');
+      setError(null);
+    }
+  }, [open, preferredCloseMode]);
 
   const transactions = useTransactions();
   const accountRows = useTabRows('Accounts');
@@ -111,6 +122,7 @@ export function MonthEndModal({ open, onClose, monthKey }: MonthEndModalProps) {
 
   async function handleConfirmSplit() {
     setBusy(true);
+    setError(null);
     try {
       // 1. Write contributions for each funded/partial goal
       for (const alloc of allocations) {
@@ -150,6 +162,8 @@ export function MonthEndModal({ open, onClose, monthKey }: MonthEndModalProps) {
 
       void syncNow();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not close month. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -172,10 +186,10 @@ export function MonthEndModal({ open, onClose, monthKey }: MonthEndModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-            className="relative z-10 w-full max-w-[420px] max-h-[92vh] overflow-y-auto rounded-[24px] border border-line bg-surface p-6 shadow-2xl"
+            className="relative z-10 flex w-full max-w-[420px] max-h-[85dvh] flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between pb-1">
+            {/* Sticky Header */}
+            <div className="shrink-0 flex items-center justify-between border-b border-line/60 px-6 pt-5 pb-4">
               <div>
                 <h2 className="font-display text-2xl font-medium text-text">
                   Close {monthTitle}
@@ -187,113 +201,117 @@ export function MonthEndModal({ open, onClose, monthKey }: MonthEndModalProps) {
               </div>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition"
               >
                 <Icon name="close" size={18} />
               </button>
             </div>
 
-            {/* YOU SAVED Big Card */}
-            <div className="rounded-[18px] border border-line bg-raised/50 p-4 my-4">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted font-semibold">
-                You saved
-              </span>
-              <p className="font-mono text-3xl font-medium text-text tabular mt-1">
-                {formatPaise(surplusPaise, 'en-IN', 'INR', { decimals: false })}
-              </p>
-            </div>
+            {/* Scrollable Body */}
+            <div className="no-scrollbar flex-1 overflow-y-auto px-6 py-4">
+              {/* YOU SAVED Big Card */}
+              <div className="rounded-[18px] border border-line bg-raised/50 p-4 mb-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted font-semibold">
+                  You saved
+                </span>
+                <p className="font-mono text-3xl font-medium text-text tabular mt-1">
+                  {formatPaise(surplusPaise, 'en-IN', 'INR', { decimals: false })}
+                </p>
+              </div>
 
-            {/* Split Strategy Toggle: By priority vs Proportional */}
-            <div className="grid grid-cols-2 gap-1 rounded-[12px] bg-raised p-1 mb-4">
-              <button
-                type="button"
-                onClick={() => setMode('priority')}
-                className={`rounded-[10px] py-1.5 text-xs font-semibold transition ${
-                  mode === 'priority' ? 'bg-accent text-on-accent shadow-sm' : 'text-muted'
-                }`}
-              >
-                By priority
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('proportional')}
-                className={`rounded-[10px] py-1.5 text-xs font-semibold transition ${
-                  mode === 'proportional' ? 'bg-accent text-on-accent shadow-sm' : 'text-muted'
-                }`}
-              >
-                Proportional
-              </button>
-            </div>
+              {/* Split Strategy Toggle: By priority vs Proportional */}
+              <div className="glass-tabs grid grid-cols-2 gap-1 rounded-[12px] p-1 mb-4">
+                <button
+                  type="button"
+                  onClick={() => { sound.play('click'); setMode('priority'); }}
+                  className={`glass-tab rounded-[10px] py-1.5 text-xs font-semibold ${
+                    mode === 'priority' ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
+                  }`}
+                >
+                  By priority
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { sound.play('click'); setMode('proportional'); }}
+                  className={`glass-tab rounded-[10px] py-1.5 text-xs font-semibold ${
+                    mode === 'proportional' ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
+                  }`}
+                >
+                  Proportional
+                </button>
+              </div>
 
-            {/* Goal Allocation Rows */}
-            <div className="space-y-4 pb-4">
-              {savingGoals.map((g) => {
-                const alloc = allocations.find((a) => a.goalId === g.id);
-                const allocated = alloc?.allocatedPaise ?? 0;
-                const need = alloc?.needPaise ?? g.needPaise;
-                const isShort = alloc ? alloc.shortPaise > 0 : false;
-                const fillRatio = need > 0 ? Math.min(1, allocated / need) : 1;
+              {/* Goal Allocation Rows */}
+              <div className="space-y-4 pb-6">
+                {savingGoals.map((g) => {
+                  const alloc = allocations.find((a) => a.goalId === g.id);
+                  const allocated = alloc?.allocatedPaise ?? 0;
+                  const need = alloc?.needPaise ?? g.needPaise;
+                  const isShort = alloc ? alloc.shortPaise > 0 : false;
+                  const fillRatio = need > 0 ? Math.min(1, allocated / need) : 1;
 
-                return (
-                  <div key={g.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-text">
-                        <span className="font-mono text-muted mr-1.5">#{g.priority}</span>
-                        {g.name}
-                      </span>
-                      <span className="font-mono font-medium text-text tabular">
-                        {formatPaise(allocated, 'en-IN', 'INR', { decimals: false })}
-                      </span>
-                    </div>
-
-                    {/* Progress Fill Line */}
-                    <div className="h-1.5 w-full rounded-full bg-raised overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isShort ? 'bg-expense' : 'bg-accent'
-                        }`}
-                        style={{ width: `${Math.round(fillRatio * 100)}%` }}
-                      />
-                    </div>
-
-                    {/* Needs / Short labels */}
-                    <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular">
-                      <span>needs {formatPaise(need, 'en-IN', 'INR', { decimals: false })}</span>
-                      {isShort && (
-                        <span className="text-expense">
-                          short {formatPaise(alloc?.shortPaise ?? 0, 'en-IN', 'INR', { decimals: false })}
+                  return (
+                    <div key={g.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-text">
+                          <span className="font-mono text-muted mr-1.5">#{g.priority}</span>
+                          {g.name}
                         </span>
-                      )}
+                        <span className="font-mono font-medium text-text tabular">
+                          {formatPaise(allocated, 'en-IN', 'INR', { decimals: false })}
+                        </span>
+                      </div>
+
+                      {/* Progress Fill Line */}
+                      <div className="h-1.5 w-full rounded-full bg-raised overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isShort ? 'bg-expense' : 'bg-accent'
+                          }`}
+                          style={{ width: `${Math.round(fillRatio * 100)}%` }}
+                        />
+                      </div>
+
+                      {/* Needs / Short labels */}
+                      <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular">
+                        <span>needs {formatPaise(need, 'en-IN', 'INR', { decimals: false })}</span>
+                        {isShort && (
+                          <span className="text-expense">
+                            short {formatPaise(alloc?.shortPaise ?? 0, 'en-IN', 'INR', { decimals: false })}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+              {/* Goes to Savings Summary */}
+              <div className="flex items-center justify-between pt-3 border-t border-line/40 text-xs font-mono">
+                <span className="text-muted">Goes to {savingsAccountName}</span>
+                <span className="text-text font-medium tabular">
+                  {formatPaise(totalAllocated, 'en-IN', 'INR', { decimals: false })}
+                </span>
+              </div>
             </div>
 
-            {/* Goes to Savings Summary */}
-            <div className="flex items-center justify-between py-3 border-t border-line/40 text-xs font-mono">
-              <span className="text-muted">Goes to {savingsAccountName}</span>
-              <span className="text-text font-medium tabular">
-                {formatPaise(totalAllocated, 'en-IN', 'INR', { decimals: false })}
-              </span>
-            </div>
-
-            {/* CTAs: Confirm split & Decide later */}
-            <div className="pt-2 space-y-2">
+            {/* Sticky Footer CTAs: Confirm split & Decide later */}
+            <div className="shrink-0 border-t border-line/60 bg-surface px-6 pt-3.5 pb-5 space-y-2">
+              <ErrorBanner message={error} onDismiss={() => setError(null)} />
               <button
                 type="button"
                 onClick={handleConfirmSplit}
                 disabled={busy}
-                className="w-full rounded-[14px] bg-accent py-3 text-sm font-semibold text-on-accent transition hover:brightness-105 active:scale-[0.99] shadow-md"
+                className="glass-fab w-full rounded-[14px] py-3 text-sm font-semibold transition active:scale-[0.99] shadow-md"
               >
                 {busy ? 'Distributing…' : 'Confirm split'}
               </button>
 
               <button
                 type="button"
-                onClick={onClose}
-                className="w-full py-2 text-center text-xs font-semibold text-muted hover:text-text transition"
+                onClick={() => { sound.play('click'); onClose(); }}
+                className="glass-control w-full rounded-[14px] py-2 text-center text-xs font-semibold text-muted hover:text-text transition"
               >
                 Decide later
               </button>

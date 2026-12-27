@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
 import {
   Check,
   CheckCircle2,
   RotateCcw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { formatPaise, parseToPaise, type PendingCaptureItem } from '@em/core';
+import { ErrorBanner } from './ErrorBanner';
 import { asString } from '../lib/analytics';
 import {
   confirmCaptureItem,
@@ -69,6 +69,12 @@ export function CatchUpDeckModal({
   const [deck, setDeck] = useState<PendingCaptureItem[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const dragX = useMotionValue(0);
+  const cardRotate = useTransform(dragX, [-150, 0, 150], [-4.5, 0, 4.5]);
+  const discardOverlayOpacity = useTransform(dragX, [-130, -20, 0], [0.95, 0.28, 0]);
+  const confirmOverlayOpacity = useTransform(dragX, [0, 20, 130], [0, 0.28, 0.95]);
 
   // Sync incoming items into local triage deck while preserving user edits on open
   useEffect(() => {
@@ -93,6 +99,7 @@ export function CatchUpDeckModal({
     if (!open) {
       setDeck([]);
       setHistory([]);
+      setError(null);
       return;
     }
     const onKey = (e: KeyboardEvent) => {
@@ -110,13 +117,14 @@ export function CatchUpDeckModal({
   const [amountInput, setAmountInput] = useState('');
 
   useEffect(() => {
+    dragX.set(0);
     if (!current) {
       setAmountInput('');
       return;
     }
     const rupees = current.amountPaise / 100;
     setAmountInput(current.amountPaise % 100 === 0 ? String(rupees) : rupees.toFixed(2));
-  }, [current?.id]);
+  }, [current?.id, dragX]);
 
   function patchCurrent(patch: Partial<PendingCaptureItem>) {
     if (!current) return;
@@ -142,6 +150,7 @@ export function CatchUpDeckModal({
   async function handleAction(action: 'confirm' | 'discard') {
     if (!current || busy) return;
     setBusy(true);
+    setError(null);
     try {
       const parsedPaise = parseToPaise(amountInput) ?? current.amountPaise;
       const resolvedItem: PendingCaptureItem = {
@@ -162,6 +171,8 @@ export function CatchUpDeckModal({
 
       setDeck((prev) => prev.slice(1));
       onQueueChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update detection. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -170,6 +181,7 @@ export function CatchUpDeckModal({
   async function handleUndo() {
     if (history.length === 0 || busy) return;
     setBusy(true);
+    setError(null);
     try {
       const last = history[history.length - 1];
       if (last.action === 'confirm' && last.txId) {
@@ -180,6 +192,8 @@ export function CatchUpDeckModal({
       setHistory((h) => h.slice(0, -1));
       setDeck((prev) => [last.item, ...prev]);
       onQueueChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not undo last action.');
     } finally {
       setBusy(false);
     }
@@ -213,34 +227,73 @@ export function CatchUpDeckModal({
             transition={{ type: 'spring', stiffness: 360, damping: 32 }}
           >
             {/* Slack-style Top Bar: Close | N left | Undo */}
-            <div className="flex items-center justify-between px-4 pt-4 pb-2">
+            <div className="flex items-center justify-between px-4 pt-4 pb-1.5">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => { sound.play('click'); onClose(); }}
                 disabled={busy}
                 aria-label="Close"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-text transition active:scale-95"
+                className="glass-control flex h-9 w-9 items-center justify-center rounded-full border text-muted hover:text-text transition active:scale-95"
               >
                 <X className="h-4 w-4" strokeWidth={2.2} />
               </button>
 
-              <span className="font-mono text-sm font-semibold text-text tabular">
-                {deck.length > 0 ? `${deck.length} left` : 'All caught up'}
-              </span>
+              <div className="text-center">
+                <span className="font-mono text-sm font-semibold text-text tabular">
+                  {deck.length > 0 ? `${deck.length} left` : 'All caught up'}
+                </span>
+                {current && (
+                  <p className="text-[10px] font-medium text-muted tracking-wide">
+                    ← Swipe left discard · confirm right →
+                  </p>
+                )}
+              </div>
 
               <button
                 type="button"
                 onClick={handleUndo}
                 disabled={history.length === 0 || busy}
-                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-accent transition disabled:opacity-35"
+                className="glass-control inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold text-accent transition disabled:opacity-35"
               >
                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.2} />
                 <span>Undo</span>
               </button>
             </div>
 
-            {/* Active Card Area */}
-            <div className="flex-1 overflow-y-auto px-4 py-2">
+            {/* Active Card Area with 20% Left Red / Right Green Edge Swipe Tints */}
+            <div className="relative flex-1 overflow-x-hidden overflow-y-auto no-scrollbar px-4 py-2">
+              {current && (
+                <>
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: discardOverlayOpacity }}
+                    className="pointer-events-none fixed sm:absolute inset-y-0 left-0 w-[20%] z-0 bg-gradient-to-r from-expense/25 to-transparent"
+                  />
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: confirmOverlayOpacity }}
+                    className="pointer-events-none fixed sm:absolute inset-y-0 right-0 w-[20%] z-0 bg-gradient-to-l from-income/25 to-transparent"
+                  />
+                  {/* Permanent subtle 20% ambient edge cues so swipe gesture is unmistakable */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-2 left-0 w-[20%] rounded-r-2xl bg-gradient-to-r from-expense/[0.11] to-transparent flex items-center pl-1.5"
+                  >
+                    <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-expense/60 -rotate-90 origin-left translate-y-4">
+                      Discard
+                    </span>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-2 right-0 w-[20%] rounded-l-2xl bg-gradient-to-l from-income/[0.11] to-transparent flex items-center justify-end pr-1.5"
+                  >
+                    <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-income/60 rotate-90 origin-right translate-y-4">
+                      Confirm
+                    </span>
+                  </div>
+                </>
+              )}
+
               {!current ? (
                 <div className="my-8 rounded-2xl border border-line bg-surface p-6 text-center space-y-3">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-goal-ok-soft text-goal-ok">
@@ -254,8 +307,8 @@ export function CatchUpDeckModal({
                   </div>
                   <button
                     type="button"
-                    onClick={onClose}
-                    className="rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-on-accent transition hover:brightness-105"
+                    onClick={() => { sound.play('click'); onClose(); }}
+                    className="glass-fab rounded-xl px-5 py-2.5 text-xs font-semibold transition"
                   >
                     Back to Munshi
                   </button>
@@ -265,20 +318,37 @@ export function CatchUpDeckModal({
                   key={current.id}
                   drag="x"
                   dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.35}
+                  dragElastic={0.42}
+                  style={{ x: dragX, rotate: cardRotate }}
                   onDragEnd={(_, info) => {
-                    if (info.offset.x > 110) void handleAction('confirm');
-                    else if (info.offset.x < -110) void handleAction('discard');
+                    if (info.offset.x > 85 || info.velocity.x > 380) void handleAction('confirm');
+                    else if (info.offset.x < -85 || info.velocity.x < -380) void handleAction('discard');
                   }}
                   initial={{ opacity: 0, y: 12, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.2 }}
-                  className="rounded-2xl border border-line bg-surface p-4 space-y-3.5 shadow-lg cursor-grab active:cursor-grabbing"
+                  className="relative z-10 w-full min-w-0 overflow-hidden rounded-2xl border border-line bg-surface p-4 space-y-3.5 shadow-lg cursor-grab active:cursor-grabbing select-none"
                 >
+                  {/* Dynamic swipe stamps inside card while dragging */}
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: discardOverlayOpacity }}
+                    className="pointer-events-none absolute top-3 right-3 z-20 rounded-lg border border-expense/60 bg-expense/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-expense"
+                  >
+                    Discard ✕
+                  </motion.div>
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: confirmOverlayOpacity }}
+                    className="pointer-events-none absolute top-3 left-3 z-20 rounded-lg border border-income/60 bg-income/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-income"
+                  >
+                    ✓ Confirm
+                  </motion.div>
+
                   {/* Source Pill + Account Picker */}
-                  <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-text truncate">
+                  <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-text min-w-0 flex-1 truncate">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-accent text-on-accent text-[11px] font-bold">
                         ₹
                       </span>
@@ -289,7 +359,7 @@ export function CatchUpDeckModal({
                       value={current.accountId}
                       onChange={(e) => patchCurrent({ accountId: e.target.value })}
                       aria-label="Account"
-                      className="max-w-[155px] rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-medium text-text focus:border-accent focus:outline-none"
+                      className="max-w-[132px] shrink-0 rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-medium text-text focus:border-accent focus:outline-none"
                     >
                       {accounts.map((a) => (
                         <option key={asString(a.id)} value={asString(a.id)}>
@@ -305,16 +375,16 @@ export function CatchUpDeckModal({
                       {current.date} · {formatTimeLabel(current.detectedAtMs)}
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono font-semibold text-accent">
-                      <Sparkles className="h-3 w-3" strokeWidth={2} />
+                      <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
                       <span>Detected</span>
                     </span>
                   </div>
 
                   {/* Amount & Direction Toggle */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-baseline gap-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-baseline gap-1 min-w-0 flex-1">
                       <span
-                        className={`font-mono text-2xl font-medium ${
+                        className={`font-mono text-2xl font-medium shrink-0 ${
                           current.direction === 'income' ? 'text-income' : 'text-expense'
                         }`}
                       >
@@ -326,7 +396,7 @@ export function CatchUpDeckModal({
                         value={amountInput}
                         onChange={(e) => setAmountInput(e.target.value.replace(/[^0-9.]/g, ''))}
                         aria-label="Amount"
-                        className={`money w-36 bg-transparent font-mono text-3xl font-medium outline-none border-b border-transparent focus:border-accent ${
+                        className={`money w-full min-w-0 max-w-[140px] bg-transparent font-mono text-3xl font-medium outline-none border-b border-transparent focus:border-accent ${
                           current.direction === 'income' ? 'text-income' : 'text-expense'
                         }`}
                       />
@@ -334,15 +404,16 @@ export function CatchUpDeckModal({
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        sound.play('click');
                         patchCurrent({
                           direction: current.direction === 'expense' ? 'income' : 'expense',
-                        })
-                      }
-                      className={`shrink-0 rounded-full border border-line px-3 py-1 text-[11px] font-semibold transition ${
+                        });
+                      }}
+                      className={`glass-control shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
                         current.direction === 'income'
-                          ? 'bg-income/15 text-income'
-                          : 'bg-expense/15 text-expense'
+                          ? '!bg-income/15 !border-income/40 text-income'
+                          : '!bg-expense/15 !border-expense/40 text-expense'
                       }`}
                     >
                       {current.direction === 'income' ? 'Money Received' : 'Expense'}
@@ -375,11 +446,11 @@ export function CatchUpDeckModal({
                           <button
                             key={cid}
                             type="button"
-                            onClick={() => patchCurrent({ categoryId: cid })}
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-medium border transition ${
+                            onClick={() => { sound.play('click'); patchCurrent({ categoryId: cid }); }}
+                            className={`glass-control rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                               selected
-                                ? 'bg-accent text-on-accent border-accent'
-                                : 'bg-raised border-line text-muted hover:text-text'
+                                ? '!bg-accent !text-on-accent !border-accent'
+                                : 'text-muted hover:text-text'
                             }`}
                           >
                             {asString(cat.name)}
@@ -391,7 +462,7 @@ export function CatchUpDeckModal({
 
                   {/* Raw Notification Text */}
                   {current.rawText && (
-                    <div className="rounded-xl border border-line bg-raised px-3 py-2 text-[11px] text-muted leading-relaxed">
+                    <div className="rounded-xl border border-line bg-raised px-3 py-2 text-[11px] text-muted leading-relaxed break-words">
                       &ldquo;{current.rawText}&rdquo;
                     </div>
                   )}
@@ -415,39 +486,33 @@ export function CatchUpDeckModal({
               )}
             </div>
 
-            {/* Bottom Dual Action Bar with Animated SVG Icons */}
+            {/* Bottom Dual Action Bar with Subtle Edge Tints */}
+            {error && (
+              <div className="px-4 pb-2">
+                <ErrorBanner message={error} onDismiss={() => setError(null)} />
+              </div>
+            )}
+
             {current && (
-              <div className="safe-bottom grid grid-cols-2 gap-3 px-4 pt-2 pb-4">
+              <div className="safe-bottom grid grid-cols-2 gap-3 px-4 pt-2 pb-4 border-t border-line/50 bg-bg">
                 <button
                   type="button"
                   onClick={() => void handleAction('discard')}
                   disabled={busy}
-                  className="group flex items-center justify-center gap-2 rounded-2xl border border-line bg-raised py-3.5 text-sm font-semibold text-text transition active:scale-95 disabled:opacity-50"
+                  className="glass-control group flex items-center justify-center gap-2 rounded-2xl border !border-expense/40 !bg-expense/15 py-3.5 text-sm font-semibold text-expense transition active:scale-95 disabled:opacity-50"
                 >
-                  <motion.span
-                    animate={{ rotate: [0, -12, 12, 0], scale: [1, 1.12, 1.12, 1] }}
-                    transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                    className="inline-flex text-expense"
-                  >
-                    <X className="h-4 w-4" strokeWidth={2.5} />
-                  </motion.span>
-                  <span>Discard</span>
+                  <X className="h-4 w-4" strokeWidth={2.5} />
+                  <span>← Discard</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => void handleAction('confirm')}
                   disabled={busy}
-                  className="group flex items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-semibold text-on-accent shadow-md transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                  className="glass-control group flex items-center justify-center gap-2 rounded-2xl border !border-income/45 !bg-income/20 py-3.5 text-sm font-semibold text-income shadow-sm transition active:scale-95 disabled:opacity-50"
                 >
-                  <motion.span
-                    animate={{ scale: [1, 1.2, 1], rotate: [0, -5, 0] }}
-                    transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
-                    className="inline-flex"
-                  >
-                    <Check className="h-4 w-4" strokeWidth={2.7} />
-                  </motion.span>
-                  <span>Confirm</span>
+                  <span>Confirm →</span>
+                  <Check className="h-4 w-4" strokeWidth={2.7} />
                 </button>
               </div>
             )}

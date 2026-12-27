@@ -17,6 +17,7 @@ import {
   useTransactions,
 } from '../lib/repo';
 import { useSync } from '../lib/SyncProvider';
+import { sound } from '../lib/sound';
 
 function accountIcon(type: string): IconName {
   if (type === 'bank') return 'account_balance';
@@ -178,25 +179,25 @@ export function Accounts() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setImportOpen(true)}
+            onClick={() => { sound.play('click'); setImportOpen(true); }}
             disabled={accounts.length === 0}
-            className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-text transition hover:bg-raised active:scale-[0.99] disabled:opacity-40"
+            className="glass-control flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-text transition active:scale-[0.99] disabled:opacity-40"
           >
             <FileSpreadsheet className="h-4 w-4 text-accent" strokeWidth={2} />
             <span>Import statement</span>
           </button>
           <button
             type="button"
-            onClick={() => openTransfer()}
+            onClick={() => { sound.play('click'); openTransfer(); }}
             disabled={accounts.length < 2}
-            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-text transition hover:bg-raised active:scale-[0.99] disabled:opacity-40"
+            className="glass-control rounded-xl px-4 py-2.5 text-sm font-medium text-text transition active:scale-[0.99] disabled:opacity-40"
           >
             Transfer
           </button>
           <button
             type="button"
-            onClick={openNew}
-            className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:brightness-105 active:scale-[0.99]"
+            onClick={() => { sound.play('click'); openNew(); }}
+            className="glass-fab flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.99]"
           >
             <Icon name="add" size={18} />
             <span>Add account</span>
@@ -207,7 +208,7 @@ export function Accounts() {
       {/* Top Metrics Row: Total Balance, Spendable, Saved */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
         {/* Total Balance */}
-        <div className="rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm">
+        <div className="tactile-card rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm" data-ripple="true">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Total Balance</p>
             <p className="money mt-1 text-3xl lg:text-4xl font-medium text-text tabular">
@@ -222,26 +223,26 @@ export function Accounts() {
             <div className="flex md:hidden flex-wrap justify-end gap-1.5">
               <button
                 type="button"
-                onClick={() => setImportOpen(true)}
+                onClick={() => { sound.play('click'); setImportOpen(true); }}
                 disabled={accounts.length === 0}
-                className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-text active:bg-raised disabled:opacity-40"
+                className="glass-control flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-text disabled:opacity-40"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
                 <span>Import</span>
               </button>
               <button
                 type="button"
-                onClick={() => openTransfer()}
+                onClick={() => { sound.play('click'); openTransfer(); }}
                 disabled={accounts.length < 2}
-                className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-text active:bg-raised disabled:opacity-40"
+                className="glass-control flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-text disabled:opacity-40"
               >
                 <Icon name="swap_horiz" size={16} />
                 <span>Transfer</span>
               </button>
               <button
                 type="button"
-                onClick={openNew}
-                className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent"
+                onClick={() => { sound.play('click'); openNew(); }}
+                className="glass-fab flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
               >
                 <Icon name="add" size={16} />
                 <span>Add</span>
@@ -251,7 +252,7 @@ export function Accounts() {
         </div>
 
         {/* Spendable */}
-        <div className="rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm">
+        <div className="tactile-card rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm" data-ripple="true">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Spendable</p>
             <p className="money mt-1 text-2xl lg:text-3xl font-medium text-text tabular">
@@ -262,7 +263,7 @@ export function Accounts() {
         </div>
 
         {/* Saved */}
-        <div className="rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm">
+        <div className="tactile-card rounded-[20px] border border-line bg-surface p-5 flex flex-col justify-between min-h-[145px] shadow-sm" data-ripple="true">
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-medium">Saved</p>
             <p className="money mt-1 text-2xl lg:text-3xl font-medium text-accent tabular">
@@ -381,8 +382,9 @@ export function Accounts() {
               <button
                 key={id}
                 type="button"
-                onClick={() => openEdit(id)}
-                className="flex flex-col justify-between rounded-[20px] border border-line bg-surface p-5 text-left transition hover:border-line/90 hover:bg-surface/80 active:scale-[0.995] min-h-[160px] shadow-sm"
+                onClick={() => { sound.play('click'); openEdit(id); }}
+                className="tactile-card flex flex-col justify-between rounded-[20px] border border-line bg-surface p-5 text-left transition hover:border-line/90 hover:bg-surface/80 active:scale-[0.995] min-h-[160px] shadow-sm"
+                data-ripple="true"
               >
                 {/* Top: Icon + Badge + Type */}
                 <div className="flex items-center justify-between w-full">
@@ -493,11 +495,12 @@ export function Accounts() {
                 type="button"
                 onClick={async () => {
                   if (!draft.id) return;
+                  sound.play('delete');
                   await archiveAccount(draft.id);
                   setDraft(null);
                   void syncNow();
                 }}
-                className="rounded-xl border border-expense/50 px-4 py-3 text-sm font-semibold text-expense"
+                className="glass-control rounded-xl !border-expense/50 px-4 py-3 text-sm font-semibold text-expense hover:!bg-expense/10"
               >
                 Archive
               </button>
@@ -506,7 +509,9 @@ export function Accounts() {
               type="button"
               onClick={saveDraft}
               disabled={!draft?.name.trim() || busy}
-              className="flex-1 rounded-xl bg-accent py-3 text-sm font-semibold text-on-accent disabled:bg-raised disabled:text-muted"
+              className={`flex-1 rounded-xl py-3 text-sm font-semibold transition ${
+                !draft?.name.trim() || busy ? 'bg-raised text-muted border border-line opacity-60' : 'glass-fab'
+              }`}
             >
               {busy ? 'Saving…' : 'Save'}
             </button>
@@ -526,7 +531,11 @@ export function Accounts() {
             type="button"
             onClick={saveTransfer}
             disabled={!parseToPaise(transferAmount) || !fromId || !toId || fromId === toId || busy}
-            className="w-full rounded-xl bg-accent py-3 text-sm font-semibold text-on-accent disabled:bg-raised disabled:text-muted"
+            className={`w-full rounded-xl py-3 text-sm font-semibold transition ${
+              !parseToPaise(transferAmount) || !fromId || !toId || fromId === toId || busy
+                ? 'bg-raised text-muted border border-line opacity-60'
+                : 'glass-fab'
+            }`}
           >
             {busy ? 'Transferring…' : 'Transfer'}
           </button>

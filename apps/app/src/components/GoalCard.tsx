@@ -163,8 +163,27 @@ export function FluidWaterLayer({
         />
       </svg>
 
-      {/* Water gradient body */}
-      <div className={`absolute inset-0 bg-gradient-to-t ${bodyGradientClass}`} />
+      {/* Water gradient body + full-body caustics & rising micro-bubbles */}
+      <div className={`absolute inset-0 overflow-hidden bg-gradient-to-t ${bodyGradientClass}`}>
+        <div
+          className="water-caustic absolute -inset-4 rounded-full"
+          style={{
+            background: `radial-gradient(circle at 40% 50%, ${frontStroke}, transparent 68%)`,
+          }}
+        />
+      </div>
+      <span
+        className={`water-bubble w-1.5 h-1.5 ${isIncome ? 'text-income' : 'text-accent'}`}
+        style={{ left: '22%', ['--dur' as string]: '4.8s', ['--del' as string]: '0s' }}
+      />
+      <span
+        className={`water-bubble w-2 h-2 ${isIncome ? 'text-income' : 'text-accent'}`}
+        style={{ left: '58%', ['--dur' as string]: '5.6s', ['--del' as string]: '1.4s' }}
+      />
+      <span
+        className={`water-bubble w-1 h-1 ${isIncome ? 'text-income' : 'text-accent'}`}
+        style={{ left: '78%', ['--dur' as string]: '4.1s', ['--del' as string]: '2.3s' }}
+      />
     </div>
   );
 }
@@ -244,8 +263,9 @@ export function GoalCard({
     <button
       type="button"
       onClick={onOpen}
+      data-ripple="true"
       aria-label={`${name} goal: ${percent}% reached of ${formatPaise(safeTarget, locale, currency, { decimals: false })}`}
-      className={`relative flex h-[195px] w-full flex-col justify-between overflow-hidden rounded-[20px] border p-4 text-left transition-all duration-300 active:scale-[0.99] select-none ${
+      className={`tactile-card relative flex h-[195px] w-full flex-col justify-between overflow-hidden rounded-[20px] border p-4 text-left transition-all duration-300 select-none ${
         active
           ? 'border-accent bg-surface ring-1 ring-accent/50 shadow-[0_8px_30px_-6px_rgba(200,164,92,0.35)] dark:shadow-[0_8px_30px_-6px_rgba(200,164,92,0.25)]'
           : 'border-line/70 bg-surface/90 hover:border-line'

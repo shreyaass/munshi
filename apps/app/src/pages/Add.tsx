@@ -17,6 +17,7 @@ import {
 import { AmountPad } from '../components/AmountPad';
 import { AccountForm, EMPTY_ACCOUNT, type AccountDraft } from '../components/AccountForm';
 import { Icon } from '../components/Icon';
+import { CategoryIcon, CategoryIconPicker, detectCategoryPresetKey } from '../components/CategoryIcon';
 import { ReceiptAssistBar, type ScannedBannerInfo } from '../components/ReceiptAssistBar';
 import { Sheet } from '../components/Sheet';
 import { CustomDatePicker } from '../components/CustomDatePicker';
@@ -47,25 +48,6 @@ import { sound } from '../lib/sound';
 
 type Direction = 'expense' | 'income';
 type Tab = 'Expenses' | 'Income';
-
-const EMOJI_SUGGESTIONS = [
-  '🍜',
-  '🛒',
-  '🚌',
-  '⚡',
-  '🛍️',
-  '💊',
-  '🎬',
-  '✈️',
-  '🏠',
-  '📚',
-  '🎁',
-  '☕',
-  '🍺',
-  '🎮',
-  '🐾',
-  '💡',
-];
 
 const USAGE_WINDOW_DAYS = 60;
 
@@ -297,8 +279,9 @@ export function Add() {
             const outcome = await analyzeVoiceTranscript(transcript, accounts, categoryRows ?? []);
             applyReceiptOutcome(outcome, 'voice');
           }
-        } catch {
-          // User cancelled or mic permission declined
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Could not recognize speech.';
+          if (!msg.toLowerCase().includes('cancel')) setToast(msg);
         }
         return;
       }
@@ -311,8 +294,9 @@ export function Add() {
               const outcome = await analyzeReceiptText(res.text, accounts, transactions);
               applyReceiptOutcome(outcome, 'receipt');
             }
-          } catch {
-            // Cancelled or failed gracefully
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Could not scan receipt image.';
+            if (!msg.toLowerCase().includes('cancel')) setToast(msg);
           }
           return;
         }
@@ -444,6 +428,8 @@ export function Add() {
       setPutTowardsGoal(false);
 
       void syncNow();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Could not save entry. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -451,15 +437,19 @@ export function Add() {
 
   async function createCategory() {
     if (!newCat || !newCat.name.trim()) return;
-    const id = await addCategory({
-      name: newCat.name,
-      emoji: newCat.emoji || '📦',
-      type: direction,
-    });
-    setCategoryId(id);
-    setNewCat(null);
-    setManageOpen(false);
-    void syncNow();
+    try {
+      const id = await addCategory({
+        name: newCat.name,
+        emoji: newCat.emoji || detectCategoryPresetKey(newCat.name, direction),
+        type: direction,
+      });
+      setCategoryId(id);
+      setNewCat(null);
+      setManageOpen(false);
+      void syncNow();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Could not create category.');
+    }
   }
 
   async function togglePin(id: string, pinned: boolean) {
@@ -500,16 +490,18 @@ export function Add() {
     <>
       <div className="flex h-full flex-col overflow-hidden">
         {/* Direction toggle */}
-        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-[12px] bg-raised p-1">
+        <div className="glass-tabs grid shrink-0 grid-cols-2 gap-1 rounded-[12px] p-1">
           {(['expense', 'income'] as const).map((d) => (
             <button
               key={d}
               type="button"
-              onClick={() => setDirection(d)}
+              onClick={() => { sound.play('click'); setDirection(d); }}
               disabled={editTarget !== null}
               title={editTarget ? 'Type is fixed while editing an entry' : undefined}
-              className={`rounded-[10px] py-1.5 text-[13px] font-semibold capitalize transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                direction === d ? 'bg-accent text-on-accent shadow-sm' : 'text-muted'
+              className={`glass-tab rounded-[10px] py-1.5 text-[13px] font-semibold capitalize disabled:cursor-not-allowed disabled:opacity-60 ${
+                direction === d
+                  ? `glass-tab-active ${d === 'income' ? 'text-income' : 'text-accent'}`
+                  : 'border border-transparent text-muted hover:text-text'
               }`}
             >
               {d === 'expense' ? 'Expense' : 'Income'}
@@ -571,8 +563,8 @@ export function Add() {
             <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">Category</span>
             <button
               type="button"
-              onClick={() => setManageOpen(true)}
-              className="text-[11px] font-medium text-accent"
+              onClick={() => { sound.play('click'); setManageOpen(true); }}
+              className="glass-control rounded-full px-2.5 py-0.5 text-[11px] font-medium text-accent"
             >
               Edit
             </button>
@@ -596,14 +588,19 @@ export function Add() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setCategoryId(id)}
-                    className={`flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                    onClick={() => { sound.play('click'); setCategoryId(id); }}
+                    className={`glass-control flex h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
                       selected
-                        ? 'border-accent bg-accent/10 text-accent'
-                        : 'border-transparent bg-raised text-text'
+                        ? '!border-accent !bg-accent/10 !text-accent'
+                        : 'text-text'
                     }`}
                   >
-                    <span>{asString(c.icon) || '•'}</span>
+                    <CategoryIcon
+                      icon={asString(c.icon)}
+                      name={asString(c.name)}
+                      size={15}
+                      className={selected ? 'text-accent' : 'text-muted'}
+                    />
                     <span className="max-w-[5.5rem] truncate">{asString(c.name)}</span>
                   </button>
                 );
@@ -612,8 +609,8 @@ export function Add() {
             {!categoriesLoading && (
               <button
                 type="button"
-                onClick={() => setNewCat({ name: '', emoji: '' })}
-                className="flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-dashed border-line px-3 text-xs font-medium text-muted"
+                onClick={() => { sound.play('click'); setNewCat({ name: '', emoji: '' }); }}
+                className="glass-control flex h-[34px] shrink-0 items-center gap-1 rounded-full border-dashed px-3 text-xs font-medium text-muted"
               >
                 <Icon name="add" size={14} />
                 New
@@ -635,9 +632,9 @@ export function Add() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setAccountId(id)}
-                className={`h-7 shrink-0 rounded-[8px] px-2.5 py-1 text-[11px] font-medium text-text transition ${
-                  selected ? 'bg-accent/15 text-accent' : 'bg-raised'
+                onClick={() => { sound.play('click'); setAccountId(id); }}
+                className={`glass-control h-7 shrink-0 rounded-[8px] px-2.5 py-1 text-[11px] font-medium transition ${
+                  selected ? '!bg-accent/15 !border-accent/60 !text-accent' : 'text-text'
                 }`}
               >
                 {asString(a.name)}
@@ -646,16 +643,16 @@ export function Add() {
           })}
           <button
             type="button"
-            onClick={() => setAccountDraft({ ...EMPTY_ACCOUNT })}
+            onClick={() => { sound.play('click'); setAccountDraft({ ...EMPTY_ACCOUNT }); }}
             aria-label="Add account"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-dashed border-line text-muted transition active:bg-raised"
+            className="glass-control flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border-dashed text-muted transition"
           >
             <Icon name="add" size={14} />
           </button>
           <button
             type="button"
-            onClick={() => setDetailsOpen(true)}
-            className="ml-auto flex h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line bg-raised px-2.5 text-[11px] font-medium text-text"
+            onClick={() => { sound.play('click'); setDetailsOpen(true); }}
+            className="glass-control ml-auto flex h-7 shrink-0 items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium text-text"
           >
             <Icon name="edit" size={12} />
             {isToday ? 'Today' : date.slice(5)}
@@ -722,8 +719,8 @@ export function Add() {
                 <div className="flex items-center justify-between pt-1">
                   <button
                     type="button"
-                    onClick={handleSplitByPriority}
-                    className="rounded-full border border-accent/60 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold text-accent hover:bg-accent/20 transition"
+                    onClick={() => { sound.play('click'); handleSplitByPriority(); }}
+                    className="glass-control rounded-full !border-accent/60 !bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold text-accent transition"
                   >
                     Split the rest by priority
                   </button>
@@ -759,7 +756,7 @@ export function Add() {
           onClick={handleSave}
           disabled={!canSave}
           className={`mt-2 flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-btn)] py-3.5 text-sm font-semibold transition active:scale-[0.99] ${
-            canSave ? 'bg-accent text-on-accent' : 'bg-raised text-muted'
+            canSave ? 'glass-fab' : 'bg-raised text-muted border border-line opacity-60'
           }`}
         >
           {saving
@@ -788,8 +785,8 @@ export function Add() {
         footer={
           <button
             type="button"
-            onClick={() => setDetailsOpen(false)}
-            className="w-full rounded-[var(--radius-btn)] bg-accent py-3 text-sm font-semibold text-on-accent"
+            onClick={() => { sound.play('click'); setDetailsOpen(false); }}
+            className="glass-fab w-full rounded-[var(--radius-btn)] py-3 text-sm font-semibold"
           >
             Done
           </button>
@@ -799,6 +796,7 @@ export function Add() {
           <input
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
+            onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
             placeholder="Paid to / received from"
             className="w-full rounded-xl bg-raised px-3.5 py-3 text-sm text-text outline-none ring-accent focus:ring-2"
           />
@@ -829,7 +827,7 @@ export function Add() {
             onClick={createCategory}
             disabled={!newCat?.name.trim()}
             className={`w-full rounded-[var(--radius-btn)] py-3 text-sm font-semibold ${
-              newCat?.name.trim() ? 'bg-accent text-on-accent' : 'bg-raised text-muted'
+              newCat?.name.trim() ? 'glass-fab' : 'bg-raised text-muted border border-line opacity-60'
             }`}
           >
             Add category
@@ -839,38 +837,31 @@ export function Add() {
         {newCat && (
           <div className="space-y-3 pt-1">
             <div className="flex gap-2">
-              <input
-                value={newCat.emoji}
-                onChange={(e) => setNewCat({ ...newCat, emoji: e.target.value })}
-                placeholder="🙂"
-                aria-label="Emoji"
-                className="w-16 shrink-0 rounded-xl bg-raised px-2 py-3 text-center text-xl outline-none ring-accent focus:ring-2"
-              />
+              <div
+                aria-label="Selected category icon"
+                className="flex w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-accent"
+              >
+                <CategoryIcon
+                  icon={newCat.emoji || detectCategoryPresetKey(newCat.name, direction)}
+                  name={newCat.name}
+                  size={20}
+                  className={direction === 'income' ? 'text-income' : 'text-accent'}
+                />
+              </div>
               <input
                 value={newCat.name}
                 onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
+                onFocus={(e) => e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                 placeholder="Category name"
                 autoFocus
                 className="min-w-0 flex-1 rounded-xl bg-raised px-3.5 py-3 text-sm text-text outline-none ring-accent focus:ring-2"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {EMOJI_SUGGESTIONS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setNewCat({ ...newCat, emoji: e })}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg text-lg transition ${
-                    newCat.emoji === e ? 'bg-accent/15 ring-2 ring-accent' : 'bg-raised'
-                  }`}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-            <p className="px-1 text-[11px] leading-relaxed text-muted">
-              Paste any emoji from your phone keyboard into the box on the left.
-            </p>
+            <CategoryIconPicker
+              activeKey={newCat.emoji || detectCategoryPresetKey(newCat.name, direction)}
+              onBeep={() => sound.play('click')}
+              onSelect={(val) => setNewCat({ ...newCat, emoji: val })}
+            />
           </div>
         )}
       </Sheet>
@@ -884,10 +875,11 @@ export function Add() {
           <button
             type="button"
             onClick={() => {
+              sound.play('click');
               setManageOpen(false);
               setNewCat({ name: '', emoji: '' });
             }}
-            className="w-full rounded-[var(--radius-btn)] border border-line py-3 text-sm font-semibold text-text"
+            className="glass-control w-full rounded-[var(--radius-btn)] py-3 text-sm font-semibold text-text"
           >
             + New category
           </button>
@@ -912,8 +904,13 @@ export function Add() {
                   }}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised text-base">
-                    {asString(c.icon) || '•'}
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised text-accent">
+                    <CategoryIcon
+                      icon={asString(c.icon)}
+                      name={asString(c.name)}
+                      size={16}
+                      className={direction === 'income' ? 'text-income' : 'text-accent'}
+                    />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-text">{asString(c.name)}</span>
                   {id === categoryId && <Icon name="check" size={16} className="shrink-0 text-accent" />}
@@ -942,9 +939,9 @@ export function Add() {
 
                 <button
                   type="button"
-                  onClick={() => togglePin(id, !pinned)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    pinned ? 'bg-accent text-on-accent' : 'bg-raised text-muted'
+                  onClick={() => { sound.play('click'); togglePin(id, !pinned); }}
+                  className={`glass-control shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    pinned ? '!bg-accent !border-accent !text-on-accent' : 'text-muted'
                   }`}
                 >
                   {pinned ? 'Pinned' : 'Pin'}
@@ -970,7 +967,7 @@ export function Add() {
             onClick={createAccount}
             disabled={!accountDraft?.name.trim()}
             className={`w-full rounded-[var(--radius-btn)] py-3 text-sm font-semibold ${
-              accountDraft?.name.trim() ? 'bg-accent text-on-accent' : 'bg-raised text-muted'
+              accountDraft?.name.trim() ? 'glass-fab' : 'bg-raised text-muted border border-line opacity-60'
             }`}
           >
             Add account

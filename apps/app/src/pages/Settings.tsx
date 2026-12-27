@@ -1,27 +1,39 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import {
   BellRing,
+  Bug,
   Check,
   CheckCircle2,
   ChevronDown,
   Copy,
+  ExternalLink,
   FileSpreadsheet,
+  Languages,
+  Layers,
   Play,
   QrCode,
+  Wallet,
 } from 'lucide-react';
 import { buildConnectLinks, renderQrSvg } from '@em/core';
 import { useConnectionState } from '../lib/connection';
-import { exportCsv, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
+import { exportCsv, setLocalMeta, useMetaValue, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
 import { useSync } from '../lib/SyncProvider';
 import { useTheme, type ThemeMode } from '../lib/theme';
+import { useAliveUi } from '../lib/aliveUi';
 import { useSound } from '../hooks/useSound';
 import { sound } from '../lib/sound';
 import { db } from '../lib/db';
 import { Icon, type IconName } from '../components/Icon';
 import { StatementImportSheet } from '../components/StatementImportSheet';
+import {
+  GITHUB_REPO_URL,
+  GitHubMark,
+  ReportIssueModal,
+} from '../components/ReportIssueModal';
 import { useAppUpdate } from '../lib/updater';
+import { resolveCatalogNotification } from '../lib/notificationsCatalog';
 import {
   AutoCapture,
   loadAutoCaptureStatus,
@@ -51,7 +63,7 @@ function ThemeControl() {
   const { mode, setMode } = useTheme();
   return (
     <div
-      className="grid grid-cols-3 gap-1 rounded-[12px] bg-raised p-1"
+      className="glass-tabs grid grid-cols-3 gap-1 rounded-[12px] p-1"
       role="radiogroup"
       aria-label="Theme"
     >
@@ -62,14 +74,270 @@ function ThemeControl() {
           role="radio"
           aria-checked={mode === t.value}
           onClick={() => setMode(t.value)}
-          className={`flex items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold transition ${
-            mode === t.value ? 'bg-accent text-on-accent' : 'text-muted'
+          className={`glass-tab flex items-center justify-center gap-2 rounded-[10px] py-2 text-xs font-semibold ${
+            mode === t.value ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
           }`}
         >
           <Icon name={t.icon} size={16} />
           <span>{t.label}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+function AliveUiControl() {
+  const [aliveUi, setAliveUi] = useAliveUi();
+  return (
+    <div className="flex items-center justify-between border-t border-line pt-3.5">
+      <div className="flex items-center gap-2.5 pr-3">
+        <Layers
+          className={`h-[18px] w-[18px] shrink-0 ${aliveUi ? 'text-accent' : 'text-muted'}`}
+          strokeWidth={2}
+        />
+        <div>
+          <p className="text-sm font-medium text-text">Glass Buttons &amp; Motion</p>
+          <p className="text-[11px] text-muted">
+            Clear glass shine, tap ripples &amp; spring animations
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={aliveUi}
+        aria-label="Toggle Glass Buttons and Motion"
+        onClick={() => {
+          const next = !aliveUi;
+          setAliveUi(next);
+          sound.play('click');
+        }}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+          aliveUi ? 'bg-accent' : 'bg-raised border border-line'
+        }`}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
+            aliveUi ? 'translate-x-6 bg-on-accent' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+function SalaryCycleControl() {
+  const savedAmountPaise = Number(useMetaValue('salary_amount_paise', '0')) || 0;
+  const savedDay = useMetaValue('salary_day', '');
+  const savedCloseMode = useMetaValue('auto_close_mode', 'ask');
+  const [salaryStr, setSalaryStr] = useState(() =>
+    savedAmountPaise > 0 ? String(Math.round(savedAmountPaise / 100)) : '',
+  );
+  const [dayStr, setDayStr] = useState(() => (savedDay === 'last' ? '' : savedDay));
+  const [savedToast, setSavedToast] = useState(false);
+
+  useEffect(() => {
+    if (savedAmountPaise > 0) {
+      setSalaryStr(String(Math.round(savedAmountPaise / 100)));
+    }
+  }, [savedAmountPaise]);
+
+  useEffect(() => {
+    setDayStr(savedDay === 'last' ? '' : savedDay);
+  }, [savedDay]);
+
+  function handleSaveSalary() {
+    const rupees = parseInt(salaryStr.replace(/\D/g, ''), 10) || 0;
+    sound.play('click');
+    void setLocalMeta('salary_amount_paise', String(rupees * 100));
+    setSavedToast(true);
+    window.setTimeout(() => setSavedToast(false), 1600);
+  }
+
+  function handleSaveDay(nextRaw?: string) {
+    const cleaned = (nextRaw ?? dayStr).replace(/\D/g, '');
+    if (!cleaned) {
+      if (savedDay !== 'last' && savedDay !== '') {
+        void setLocalMeta('salary_day', '');
+      }
+      setDayStr('');
+      return;
+    }
+    const clamped = Math.min(31, Math.max(1, parseInt(cleaned, 10) || 1));
+    const finalStr = String(clamped);
+    setDayStr(finalStr);
+    sound.play('click');
+    void setLocalMeta('salary_day', finalStr);
+    setSavedToast(true);
+    window.setTimeout(() => setSavedToast(false), 1600);
+  }
+
+  return (
+    <div className="space-y-3.5">
+      <div className="flex items-start gap-2.5">
+        <Wallet className="h-[18px] w-[18px] mt-0.5 text-accent shrink-0" strokeWidth={2} />
+        <div>
+          <p className="text-sm font-medium text-text">Salary &amp; Payday Cycle</p>
+          <p className="text-[11px] text-muted leading-relaxed">
+            Munshi reminds you 1 day before payday to close the month &amp; confirms arrival on salary day.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted mb-1">
+            Monthly Salary (₹)
+          </label>
+          <div className="flex items-center gap-1.5 rounded-xl border border-line bg-raised px-3 py-2 focus-within:border-accent">
+            <span className="font-mono text-sm text-muted">₹</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={salaryStr}
+              onChange={(e) => setSalaryStr(e.target.value.replace(/\D/g, ''))}
+              onBlur={handleSaveSalary}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveSalary();
+              }}
+              placeholder="e.g. 85000"
+              className="money w-full bg-transparent font-mono text-sm font-medium text-text outline-none"
+            />
+            {savedToast && <Check className="h-3.5 w-3.5 text-income shrink-0" strokeWidth={2.5} />}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted mb-1">
+            Payday of Month (1–31)
+          </label>
+          <div className="flex items-center gap-1.5 rounded-xl border border-line bg-raised px-2.5 py-1.5 focus-within:border-accent">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={2}
+              value={savedDay === 'last' ? '' : dayStr}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                setDayStr(digits);
+              }}
+              onBlur={() => handleSaveDay()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveDay();
+              }}
+              placeholder={savedDay === 'last' ? 'Last day' : 'Day (1-31)'}
+              className="money w-full bg-transparent px-1 py-0.5 font-mono text-sm font-medium text-text placeholder:text-xs placeholder:text-muted outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('click');
+                const next = savedDay === 'last' ? '' : 'last';
+                setDayStr('');
+                void setLocalMeta('salary_day', next);
+              }}
+              className={`shrink-0 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition ${
+                savedDay === 'last'
+                  ? 'border-accent bg-accent/15 text-accent'
+                  : 'border-line bg-surface text-muted hover:text-text'
+              }`}
+            >
+              Last day
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted mb-1.5">
+          Default Close-Month Split
+        </label>
+        <div className="glass-tabs grid grid-cols-3 gap-1 rounded-xl p-1">
+          {(
+            [
+              ['ask', 'Ask me'],
+              ['priority', 'By priority'],
+              ['proportional', 'Proportional'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => {
+                sound.play('click');
+                void setLocalMeta('auto_close_mode', val);
+              }}
+              className={`glass-tab rounded-lg py-1.5 text-[11px] font-semibold ${
+                savedCloseMode === val
+                  ? 'glass-tab-active text-text'
+                  : 'border border-transparent text-muted hover:text-text'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NotificationLanguageControl() {
+  const notifLang = useMetaValue('notif_lang', '');
+  const activeLang = notifLang || 'en';
+  const sampleVars = { spendToday: '₹650', daysLeft: 14 };
+  const options: { value: 'en' | 'hinglish' | 'mr'; label: string; sample: string }[] = [
+    {
+      value: 'en',
+      label: 'English',
+      sample: `"${resolveCatalogNotification('spend-today', 'en', sampleVars)?.title ?? '☕ You can spend ₹650 today!'}"`,
+    },
+    {
+      value: 'hinglish',
+      label: 'Hinglish',
+      sample: `"${resolveCatalogNotification('spend-today', 'hinglish', sampleVars)?.title ?? '😎 Aaj ka safe budget ₹650 hai.'}"`,
+    },
+    {
+      value: 'mr',
+      label: 'मराठी',
+      sample: `"${resolveCatalogNotification('spend-today', 'mr', sampleVars)?.title ?? '☀️ सुप्रभात! आजची सुरक्षित मर्यादा ₹650 आहे.'}"`,
+    },
+  ];
+  const currentSample = options.find((o) => o.value === activeLang)?.sample ?? options[0].sample;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-2.5">
+        <Languages className="h-[18px] w-[18px] mt-0.5 text-accent shrink-0" strokeWidth={2} />
+        <div>
+          <p className="text-sm font-medium text-text">Alert Language &amp; Vibe</p>
+          <p className="text-[11px] text-muted">Simple &amp; playful reminders in your preferred language</p>
+        </div>
+      </div>
+
+      <div className="glass-tabs grid grid-cols-3 gap-1 rounded-xl p-1">
+        {options.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              void setLocalMeta('notif_lang', opt.value);
+            }}
+            className={`glass-tab rounded-lg py-1.5 px-1 text-[11px] font-semibold truncate ${
+              notifLang === opt.value || (!notifLang && opt.value === 'en')
+                ? 'glass-tab-active text-text'
+                : 'border border-transparent text-muted hover:text-text'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="rounded-xl border border-line bg-raised/60 px-3 py-2 text-[11px] italic text-muted">
+        Preview: <span className="text-text">{currentSample}</span>
+      </p>
     </div>
   );
 }
@@ -249,7 +517,7 @@ function AutoCaptureControl() {
           </div>
 
           {/* Alert Mode Selector */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-raised p-1">
+          <div className="glass-tabs grid grid-cols-2 gap-1.5 rounded-xl p-1">
             {(
               [
                 ['live_and_digest', 'Instant + 9 PM digest'],
@@ -259,9 +527,9 @@ function AutoCaptureControl() {
               <button
                 key={m}
                 type="button"
-                onClick={() => void updateMode(m)}
-                className={`rounded-lg py-1.5 px-2 text-[11px] font-semibold transition ${
-                  status.mode === m ? 'bg-accent text-on-accent' : 'text-muted hover:text-text'
+                onClick={() => { sound.play('click'); void updateMode(m); }}
+                className={`glass-tab rounded-lg py-1.5 px-2 text-[11px] font-semibold ${
+                  status.mode === m ? 'glass-tab-active text-text' : 'border border-transparent text-muted hover:text-text'
                 }`}
               >
                 {label}
@@ -284,21 +552,21 @@ function AutoCaptureControl() {
             </button>
 
             {guideOpen && (
-              <div className="space-y-2 pt-1 text-[11px] text-muted leading-relaxed">
+              <div className="space-y-2.5 pt-1 text-[11px] text-muted leading-relaxed">
                 <p>
                   <strong className="text-text">Instant zero-setup:</strong> Highlight or open any bank SMS / payment screenshot and tap{' '}
                   <strong className="text-text">Share → Munshi</strong>, or tap <strong className="text-text">Paste SMS</strong> on the Add screen.
                 </p>
                 <p>
                   <strong className="text-text">Automatic background queue:</strong> In <strong className="text-text">Samsung Modes &amp; Routines</strong> or{' '}
-                  <strong className="text-text">MacroDroid</strong>, trigger on UPI/bank notifications and open this URI with the notification text:
+                  <strong className="text-text">MacroDroid</strong>, trigger on UPI/bank notifications and open this URI:
                 </p>
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-bg px-2.5 py-1.5 font-mono text-[10.5px] text-text">
                   <span className="truncate">{automationUriTemplate}…</span>
                   <button
                     type="button"
                     onClick={() => void handleCopyAutomationUri()}
-                    className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-[10px] font-semibold text-on-accent shrink-0"
+                    className="glass-fab inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold shrink-0"
                   >
                     {copiedUri ? <Check className="h-3 w-3" strokeWidth={2.5} /> : <Copy className="h-3 w-3" strokeWidth={2} />}
                     <span>{copiedUri ? 'Copied' : 'Copy URI'}</span>
@@ -310,13 +578,37 @@ function AutoCaptureControl() {
         </div>
       )}
 
+      {/* Visual & GitHub Setup Guide Links (always visible on Web & Android — open in new tab) */}
+      <div className="flex flex-wrap gap-2">
+        <a
+          href="#/landing?guide=automation"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => sound.play('click')}
+          className="glass-control inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold text-accent"
+        >
+          <span>Visual setup guide</span>
+          <span>↗</span>
+        </a>
+        <a
+          href="https://github.com/shreyaass/munshi/blob/main/docs/ANDROID_AUTO_CAPTURE.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => sound.play('click')}
+          className="glass-control inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold text-text"
+        >
+          <span>GitHub guide (with diagrams)</span>
+          <span>↗</span>
+        </a>
+      </div>
+
       {/* Pending / Demo Trigger */}
       <div className="flex flex-wrap gap-2 pt-0.5">
         {pendingItems.length > 0 ? (
           <button
             type="button"
             onClick={() => openCatchUpDeck(pendingItems[0]?.id)}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-accent py-2 text-xs font-semibold text-on-accent transition hover:brightness-105"
+            className="glass-fab w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition active:scale-[0.99]"
           >
             <BellRing className="h-3.5 w-3.5" strokeWidth={2} />
             <span>Review {pendingItems.length} pending detections</span>
@@ -325,7 +617,7 @@ function AutoCaptureControl() {
           <button
             type="button"
             onClick={() => void launchDemoCatchUp()}
-            className="w-full flex items-center justify-center gap-2 rounded-xl border border-line bg-raised py-2 text-xs font-semibold text-text hover:bg-line transition"
+            className="glass-control w-full flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold text-text transition"
           >
             <Play className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
             <span>Preview Catch-Up Deck (Demo)</span>
@@ -341,8 +633,18 @@ export function Settings() {
   const { status, syncNow, pending } = useSync();
   const { lastSync, conflicts } = useSyncMeta();
   const navigate = useNavigate();
+  const location = useLocation();
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const id = location.hash.replace('#', '');
+    if (id === 'salary' || id === 'notifications') {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [location.hash]);
   const [importOpen, setImportOpen] = useState(false);
+  const [issueOpen, setIssueOpen] = useState(false);
   const [showPairQr, setShowPairQr] = useState(false);
   const [pairCopied, setPairCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -383,19 +685,27 @@ export function Settings() {
   }
 
   async function handleExport() {
-    const csv = await exportCsv();
-    if (!csv) {
-      setMessage('Nothing to export yet');
+    try {
+      const csv = await exportCsv();
+      if (!csv) {
+        setMessage('Nothing to export yet');
+        window.setTimeout(() => setMessage(null), 2500);
+        return;
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `expenses-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      sound.play('click');
+      setMessage('CSV exported');
       window.setTimeout(() => setMessage(null), 2500);
-      return;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not export CSV');
+      window.setTimeout(() => setMessage(null), 3500);
     }
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `expenses-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   async function handleDisconnect() {
@@ -405,10 +715,15 @@ export function Settings() {
       )
     )
       return;
-    await db.rows.clear();
-    await db.meta.clear();
-    disconnect();
-    navigate('/tour?step=3', { replace: true });
+    try {
+      await db.rows.clear();
+      await db.meta.clear();
+      disconnect();
+      navigate('/tour?step=3', { replace: true });
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not reset local cache');
+      window.setTimeout(() => setMessage(null), 3500);
+    }
   }
 
   async function handleCopyPairLink() {
@@ -423,15 +738,72 @@ export function Settings() {
     }
   }
 
+  function openGitHubRepo() {
+    sound.play('click');
+    if (Capacitor.isNativePlatform()) {
+      void AutoCapture.openInChrome({ url: GITHUB_REPO_URL }).catch(() => {
+        window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer');
+      });
+    } else {
+      window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   return (
     <div className="space-y-6">
-      {/* Desktop / Tablet Header (md+) */}
-      <div className="hidden md:flex items-center justify-between pb-2 pt-1">
+      {/* Up-front Quick Support & GitHub Bar (Mobile < md) */}
+      <div className="grid grid-cols-2 gap-2 md:hidden">
+        <button
+          type="button"
+          onClick={openGitHubRepo}
+          className="glass-control flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-semibold text-text"
+        >
+          <GitHubMark className="h-4 w-4 text-accent" />
+          <span>GitHub</span>
+          <ExternalLink className="h-3 w-3 text-muted" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            sound.play('click');
+            setIssueOpen(true);
+          }}
+          className="glass-control flex items-center justify-center gap-2 rounded-xl border !border-accent/40 !bg-accent/10 py-2.5 px-3 text-xs font-semibold text-accent"
+        >
+          <Bug className="h-4 w-4" strokeWidth={2} />
+          <span>Report issue / feedback</span>
+        </button>
+      </div>
+
+      {/* Desktop / Tablet Header (md+) with Up-Front GitHub & Report Issue Buttons */}
+      <div className="hidden md:flex items-center justify-between gap-4 pb-2 pt-1">
         <div>
           <h1 className="font-display text-3xl lg:text-4xl font-medium text-text">Settings</h1>
           <p className="text-xs text-muted mt-1 uppercase tracking-[0.08em] font-medium">
             Appearance, planning and sync
           </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openGitHubRepo}
+            className="glass-control inline-flex items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold text-text"
+          >
+            <GitHubMark className="h-4 w-4 text-accent" />
+            <span>GitHub</span>
+            <ExternalLink className="h-3.5 w-3.5 text-muted" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setIssueOpen(true);
+            }}
+            className="glass-control inline-flex items-center gap-2 whitespace-nowrap rounded-xl border !border-accent/40 !bg-accent/10 px-3.5 py-2 text-xs font-semibold text-accent"
+          >
+            <Bug className="h-4 w-4" strokeWidth={2} />
+            <span>Report issue / feedback</span>
+          </button>
         </div>
       </div>
 
@@ -441,8 +813,25 @@ export function Settings() {
           {/* Appearance */}
           <div>
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Appearance</p>
-            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5 space-y-3.5">
               <ThemeControl />
+              <AliveUiControl />
+            </section>
+          </div>
+
+          {/* Salary & Monthly Payday Cycle */}
+          <div id="salary">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Salary &amp; Payday</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
+              <SalaryCycleControl />
+            </section>
+          </div>
+
+          {/* Notification Language & Vibe */}
+          <div id="notifications">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Notifications</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
+              <NotificationLanguageControl />
             </section>
           </div>
 
@@ -451,136 +840,6 @@ export function Settings() {
             <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Feedback</p>
             <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
               <SoundControl />
-            </section>
-          </div>
-
-          {/* Opt-in Auto-Detect Notifications */}
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Automation</p>
-            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
-              <AutoCaptureControl />
-            </section>
-          </div>
-
-          {/* Connection */}
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Connection</p>
-            <section className="bg-surface border border-line rounded-[16px] overflow-hidden">
-              <Row label="Web App URL" value={shortUrl} />
-              <Row label="Token" value={conn ? `${'•'.repeat(12)}${conn.token.slice(-4)}` : '—'} />
-              <Row label="Connected" value={conn ? new Date(conn.connectedAt).toLocaleDateString() : '—'} />
-              {pairLinks && pairQrDataUri && (
-                <div className="border-t border-line p-3.5 space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.play('click');
-                      setShowPairQr((v) => !v);
-                    }}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 py-2.5 text-xs font-semibold text-accent hover:bg-accent/15 transition"
-                  >
-                    <QrCode className="h-4 w-4" strokeWidth={2} />
-                    <span>{showPairQr ? 'Hide device pairing QR' : 'Pair another device (QR & 1-Tap Link)'}</span>
-                  </button>
-                  {showPairQr && (
-                    <div className="flex flex-col sm:flex-row items-center gap-3 rounded-xl border border-line bg-raised p-3">
-                      <div className="rounded-lg bg-white p-1.5 shrink-0 border border-line">
-                        <img
-                          src={pairQrDataUri}
-                          alt="Munshi pairing QR code"
-                          width={152}
-                          height={152}
-                          className="block rounded"
-                        />
-                      </div>
-                      <div className="space-y-2 text-xs min-w-0 flex-1">
-                        <p className="font-semibold text-text">Scan with another phone to connect</p>
-                        <p className="text-[11px] text-muted leading-relaxed">
-                          Opens Munshi Web or APK already paired to this Google Sheet. Treat this QR &amp; link like a password.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleCopyPairLink}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-semibold text-on-accent hover:brightness-105 transition"
-                        >
-                          {pairCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                          <span>{pairCopied ? 'Copied Connect Link' : 'Copy 1-Line Connect Link'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {/* Data */}
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Data</p>
-            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5 space-y-2">
-              <button
-                type="button"
-                onClick={() => setImportOpen(true)}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 py-2.5 text-xs font-semibold text-accent hover:bg-accent/15 transition"
-              >
-                <FileSpreadsheet className="h-4 w-4" strokeWidth={2} />
-                <span>Import bank statement (CSV / XLSX / PDF)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExport}
-                className="w-full rounded-xl border border-line bg-raised py-2.5 text-xs font-semibold text-text hover:bg-line transition"
-              >
-                Export CSV
-              </button>
-              <Link
-                to="/tour"
-                className="block text-center w-full rounded-xl border border-line bg-raised py-2.5 text-xs font-semibold text-text hover:bg-line transition"
-              >
-                Replay setup guide
-              </Link>
-              <button
-                type="button"
-                onClick={handleDisconnect}
-                className="w-full rounded-xl border border-expense/50 py-2.5 text-xs font-semibold text-expense hover:bg-expense/10 transition"
-              >
-                Disconnect
-              </button>
-            </section>
-          </div>
-        </div>
-
-        {/* Right Column: Sync */}
-        <div className="space-y-5">
-          {/* Sync */}
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Sync</p>
-            <section className="bg-surface border border-line rounded-[16px] overflow-hidden">
-              <Row
-                label="Status"
-                value={
-                  status === 'syncing'
-                    ? 'Syncing…'
-                    : status === 'error'
-                      ? 'Failed'
-                      : status === 'offline'
-                        ? 'Offline'
-                        : 'Idle'
-                }
-              />
-              <Row label="Pending writes" value={String(pending)} />
-              <Row label="Conflicts resolved" value={String(conflicts)} />
-              <Row label="Last sync" value={lastSync ? new Date(lastSync).toLocaleTimeString() : 'Never'} />
-              <div className="p-3.5">
-                <button
-                  type="button"
-                  onClick={handleSync}
-                  disabled={busy}
-                  className="bg-accent text-on-accent rounded-xl py-3 w-full font-semibold text-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
-                >
-                  {busy ? 'Syncing…' : 'Sync now'}
-                </button>
-              </div>
             </section>
           </div>
 
@@ -640,9 +899,9 @@ export function Settings() {
                 {hasUpdate ? (
                   <button
                     type="button"
-                    onClick={triggerInstall}
+                    onClick={() => { sound.play('click'); void triggerInstall(); }}
                     disabled={installing}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-accent text-on-accent py-2.5 text-xs font-semibold hover:brightness-105 active:scale-[0.99] transition disabled:opacity-60 shadow-sm"
+                    className="glass-fab w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold active:scale-[0.99] transition disabled:opacity-60 shadow-sm"
                   >
                     <Icon name={installing ? 'cloud_sync' : 'arrow_forward'} size={15} />
                     <span>{installing ? 'Starting installation…' : 'Install update'}</span>
@@ -650,15 +909,146 @@ export function Settings() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => checkForUpdates(true)}
+                    onClick={() => { sound.play('click'); void checkForUpdates(true); }}
                     disabled={checking}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-line bg-raised py-2.5 text-xs font-semibold text-text hover:bg-line active:scale-[0.99] transition disabled:opacity-60"
+                    className="glass-control w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold text-text active:scale-[0.99] transition disabled:opacity-60"
                   >
                     <Icon name={checking ? 'sync' : 'replay'} size={15} className={checking ? 'animate-spin' : ''} />
                     <span>{checking ? 'Checking for updates…' : 'Check for updates'}</span>
                   </button>
                 )}
               </div>
+            </section>
+          </div>
+        </div>
+
+        {/* Right Column: Sync, Automation, Connection, Data */}
+        <div className="space-y-5">
+          {/* Sync */}
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Sync</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden">
+              <Row
+                label="Status"
+                value={
+                  status === 'syncing'
+                    ? 'Syncing…'
+                    : status === 'error'
+                      ? 'Failed'
+                      : status === 'offline'
+                        ? 'Offline'
+                        : 'Idle'
+                }
+              />
+              <Row label="Pending writes" value={String(pending)} />
+              <Row label="Conflicts resolved" value={String(conflicts)} />
+              <Row label="Last sync" value={lastSync ? new Date(lastSync).toLocaleTimeString() : 'Never'} />
+              <div className="p-3.5">
+                <button
+                  type="button"
+                  onClick={handleSync}
+                  disabled={busy}
+                  className="glass-fab rounded-xl py-3 w-full font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
+                >
+                  {busy ? 'Syncing…' : 'Sync now'}
+                </button>
+              </div>
+            </section>
+          </div>
+
+          {/* Opt-in Auto-Detect Notifications */}
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Automation</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5">
+              <AutoCaptureControl />
+            </section>
+          </div>
+
+          {/* Connection */}
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Connection</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden">
+              <Row label="Web App URL" value={shortUrl} />
+              <Row label="Token" value={conn ? `${'•'.repeat(12)}${conn.token.slice(-4)}` : '—'} />
+              <Row label="Connected" value={conn ? new Date(conn.connectedAt).toLocaleDateString() : '—'} />
+              {pairLinks && pairQrDataUri && (
+                <div className="border-t border-line p-3.5 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.play('click');
+                      setShowPairQr((v) => !v);
+                    }}
+                    className="glass-control w-full flex items-center justify-center gap-2 rounded-xl !border-accent/40 !bg-accent/10 py-2.5 text-xs font-semibold text-accent transition"
+                  >
+                    <QrCode className="h-4 w-4" strokeWidth={2} />
+                    <span>{showPairQr ? 'Hide device pairing QR' : 'Pair another device (QR & 1-Tap Link)'}</span>
+                  </button>
+                  {showPairQr && (
+                    <div className="flex flex-col sm:flex-row items-center gap-3 rounded-xl border border-line bg-raised p-3">
+                      <div className="rounded-lg bg-white p-1.5 shrink-0 border border-line">
+                        <img
+                          src={pairQrDataUri}
+                          alt="Munshi pairing QR code"
+                          width={152}
+                          height={152}
+                          className="block rounded"
+                        />
+                      </div>
+                      <div className="space-y-2 text-xs min-w-0 flex-1">
+                        <p className="font-semibold text-text">Scan with another phone to connect</p>
+                        <p className="text-[11px] text-muted leading-relaxed">
+                          Opens Munshi Web or APK already paired to this Google Sheet. Treat this QR &amp; link like a password.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleCopyPairLink}
+                          className="glass-fab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition"
+                        >
+                          {pairCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          <span>{pairCopied ? 'Copied Connect Link' : 'Copy 1-Line Connect Link'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Data */}
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-muted font-semibold mb-2">Data</p>
+            <section className="bg-surface border border-line rounded-[16px] overflow-hidden p-3.5 space-y-2">
+              <button
+                type="button"
+                onClick={() => { sound.play('click'); setImportOpen(true); }}
+                className="glass-control w-full flex items-center justify-center gap-2 rounded-xl !border-accent/40 !bg-accent/10 py-2.5 text-xs font-semibold text-accent transition"
+              >
+                <FileSpreadsheet className="h-4 w-4" strokeWidth={2} />
+                <span>Import bank statement (CSV / XLSX / PDF)</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="glass-control w-full rounded-xl py-2.5 text-xs font-semibold text-text transition"
+              >
+                Export CSV
+              </button>
+              <Link
+                to="/tour"
+                onClick={() => sound.play('click')}
+                className="glass-control block text-center w-full rounded-xl py-2.5 text-xs font-semibold text-text transition"
+              >
+                Replay setup guide
+              </Link>
+              <button
+                type="button"
+                onClick={handleDisconnect}
+                className="glass-control w-full rounded-xl !border-expense/50 py-2.5 text-xs font-semibold text-expense hover:!bg-expense/10 transition"
+              >
+                Disconnect
+              </button>
             </section>
           </div>
 
@@ -682,6 +1072,8 @@ export function Settings() {
           window.setTimeout(() => setMessage(null), 4000);
         }}
       />
+
+      <ReportIssueModal open={issueOpen} onClose={() => setIssueOpen(false)} />
     </div>
   );
 }

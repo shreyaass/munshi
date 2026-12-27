@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatPaise, goalSavedAmount, currentMonthKey, monthLabel, todayISO } from '@em/core';
 import { Icon } from '../components/Icon';
-import { GoalCard } from '../components/GoalCard';
+import { PagedGoalsGrid } from '../components/PagedGoalsGrid';
 import { StackedGoalsWidget } from '../components/StackedGoalsWidget';
 import { NewGoalModal } from '../components/NewGoalModal';
 import { GoalDetailModal } from '../components/GoalDetailModal';
 import { EditMonthlyLimitModal } from '../components/EditMonthlyLimitModal';
 import { useTabRows, useMetaValue } from '../lib/repo';
 import { asBool, asNumber, asString, findOverallBudgetRow } from '../lib/analytics';
+import { sound } from '../lib/sound';
 
 export function Goals() {
   const currency = useMetaValue('currency', 'INR');
@@ -227,10 +228,11 @@ export function Goals() {
         <button
           type="button"
           onClick={() => {
+            sound.play('click');
             setModalTab('save');
             setModalOpen(true);
           }}
-          className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:brightness-105 active:scale-[0.99]"
+          className="glass-fab flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition active:scale-[0.99]"
         >
           <Icon name="add" size={18} />
           <span>New goal</span>
@@ -259,10 +261,11 @@ export function Goals() {
                 <button
                   type="button"
                   onClick={() => {
+                    sound.play('click');
                     setModalTab('save');
                     setModalOpen(true);
                   }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent"
+                  className="glass-fab mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
                 >
                   <Icon name="add" size={16} />
                   <span>Create goal</span>
@@ -284,22 +287,15 @@ export function Goals() {
                   />
                 </div>
 
-                {/* Desktop / Tablet Grid (md+) */}
-                <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {savingGoals.map((g) => (
-                    <GoalCard
-                      key={g.id}
-                      name={g.name}
-                      emoji={g.icon}
-                      target={g.targetPaise}
-                      spent={g.savedPaise}
-                      priority={g.priority}
-                      recurrence={g.recurrence}
-                      currency={currency}
-                      locale={locale}
-                      onOpen={() => setSelectedGoalId(g.id)}
-                    />
-                  ))}
+                {/* Desktop / Tablet Grid (md+): 2x2 Paginated & Swipeable (4 cards per page) */}
+                <div className="hidden md:block">
+                  <PagedGoalsGrid
+                    goals={savingGoals}
+                    currency={currency}
+                    locale={locale}
+                    pageSize={4}
+                    onSelectGoal={(id) => setSelectedGoalId(id)}
+                  />
                 </div>
               </>
             )}
@@ -407,24 +403,24 @@ export function Goals() {
                 )}
               </div>
 
-              {/* Progress bar with pace tick */}
+              {/* Progress bar following the filled portion */}
               <div className="relative my-3 h-2.5 w-full overflow-visible rounded-full bg-raised">
-                {/* Progress fill */}
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
-                  style={{
-                    width: `${Math.min(100, Math.round((paceInfo.savedPaise / paceInfo.targetPaise) * 100))}%`,
-                  }}
-                />
-
-                {/* Vertical expected-pace tick */}
-                <div
-                  className="absolute top-1/2 -translate-y-1/2 h-5 w-0.5 bg-text/80 shadow-sm"
-                  style={{
-                    left: `${Math.min(99, Math.round(paceInfo.paceFraction * 100))}%`,
-                  }}
-                  title="Expected pace by today"
-                />
+                {(() => {
+                  const filledPct = Math.min(100, Math.round((paceInfo.savedPaise / paceInfo.targetPaise) * 100));
+                  return (
+                    <>
+                      <div
+                        className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
+                        style={{ width: `${filledPct}%` }}
+                      />
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-5 w-1 rounded-full bg-text shadow-sm transition-[left] duration-500 ease-out"
+                        style={{ left: `${filledPct}%` }}
+                        title={`${filledPct}% saved so far`}
+                      />
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Underneath labels */}
@@ -448,8 +444,8 @@ export function Goals() {
               </span>
               <button
                 type="button"
-                onClick={() => setEditLimitOpen(true)}
-                className="text-xs font-semibold text-accent hover:underline transition"
+                onClick={() => { sound.play('click'); setEditLimitOpen(true); }}
+                className="glass-control rounded-full px-3 py-1 text-xs font-semibold text-accent transition"
               >
                 Edit
               </button>

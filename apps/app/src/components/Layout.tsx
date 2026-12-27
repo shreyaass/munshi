@@ -1,8 +1,8 @@
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { motion } from 'framer-motion';
-import { Plus } from 'lucide-react';
+import { Bell, Moon, Plus, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { AddModal } from './AddModal';
 import { CatchUpDeckModal } from './CatchUpDeckModal';
 import { Icon, type IconName } from './Icon';
@@ -12,9 +12,13 @@ import { useSync } from '../lib/SyncProvider';
 import { setLocalMeta, useDirtyCount, useMetaValue, useSyncMeta, useTabRows, useTransactions } from '../lib/repo';
 import { ShareReceiver } from '../lib/receiptScanner';
 import { AutoCapture, OPEN_CATCHUP_EVENT, useAutoCaptureQueue } from '../lib/autoCapture';
+import { accountBalances, asBool, asString } from '../lib/analytics';
+import { buildBellNotifications, openNotificationsCenter } from '../lib/notificationsCenter';
 import { useWidgetSync } from '../lib/widgetBridge';
 import { sound } from '../lib/sound';
 import { useAppUpdate } from '../lib/updater';
+import { useTheme } from '../lib/theme';
+import { useAliveUi } from '../lib/aliveUi';
 
 type NavItem = { to: string; label: string; icon: IconName };
 
@@ -91,41 +95,63 @@ function SyncBadge({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function NavButton({ item }: { item: NavItem }) {
+const TAB_ORDER: Record<string, number> = {
+  '/dashboard': 0,
+  '/history': 1,
+  '/goals': 2,
+  '/accounts': 3,
+  '/': 4,
+  '/settings': 5,
+};
+
+function NavButton({ item, aliveUi }: { item: NavItem; aliveUi: boolean }) {
   return (
     <NavLink
       to={item.to}
       onClick={() => sound.play('click')}
-      className="flex flex-1 flex-col items-center gap-[3px] py-2 outline-none group select-none"
+      className="relative flex flex-1 flex-col items-center justify-center gap-[2px] rounded-xl py-2 px-1 outline-none group select-none"
     >
       {({ isActive }) => (
         <>
+          {isActive && (
+            <motion.span
+              layoutId="munshi-dock-pill"
+              className="glass-pill absolute inset-0 rounded-xl pointer-events-none"
+              transition={
+                aliveUi
+                  ? { type: 'spring', stiffness: 360, damping: 24, mass: 0.9 }
+                  : { duration: 0.15 }
+              }
+            />
+          )}
           <motion.div
-            className="flex items-center justify-center"
-            whileTap={{ scale: 0.78 }}
-            animate={isActive ? { scale: [0.92, 1.15, 1], y: [0, -3, 0] } : { scale: 1, y: 0 }}
+            className="relative z-10 flex items-center justify-center"
+            whileTap={aliveUi ? { scale: 0.82 } : undefined}
+            animate={
+              aliveUi && isActive
+                ? { scale: [0.92, 1.15, 1], y: [0, -2, 0] }
+                : { scale: 1, y: 0 }
+            }
             transition={{
               type: 'spring',
-              stiffness: 450,
+              stiffness: 420,
               damping: 22,
             }}
           >
             <Icon
               name={item.icon}
-              size={24}
+              size={20}
               filled={isActive}
               className={`transition-colors duration-200 ${isActive ? 'text-accent' : 'text-muted group-hover:text-text'}`}
             />
           </motion.div>
-          <motion.span
-            animate={isActive ? { scale: [0.95, 1.05, 1] } : { scale: 1 }}
-            transition={{ duration: 0.2 }}
-            className={`text-[10px] font-medium leading-none tracking-[0.01em] transition-colors duration-200 ${
+          <span
+            className={`relative z-10 text-[10px] font-medium leading-none tracking-[0.01em] transition-colors duration-200 ${
               isActive ? 'text-accent' : 'text-muted group-hover:text-text'
             }`}
           >
             {item.label}
-          </motion.span>
+          </span>
         </>
       )}
     </NavLink>
@@ -182,12 +208,35 @@ export function Layout() {
   const dirty = useDirtyCount();
   const location = useLocation();
   const navigate = useNavigate();
+  const { resolved, setMode } = useTheme();
+  const [aliveUi] = useAliveUi();
+  const lastNonAddRouteRef = useRef<string>('/dashboard');
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      lastNonAddRouteRef.current = `${location.pathname}${location.search}`;
+    }
+  }, [location.pathname, location.search]);
+  const prevTabIdxRef = useRef<number>(TAB_ORDER[location.pathname] ?? 0);
+  const currentTabIdx = TAB_ORDER[location.pathname] ?? 0;
+  const tabDir = currentTabIdx >= prevTabIdxRef.current ? 1 : -1;
+  useEffect(() => {
+    prevTabIdxRef.current = currentTabIdx;
+  }, [currentTabIdx]);
   const onboarded = useMetaValue('onboarded', '');
   const { lastSync } = useSyncMeta();
   const accounts = useTabRows('Accounts');
   const categories = useTabRows('Categories');
+  const budgets = useTabRows('Budgets');
+  const goals = useTabRows('Goals');
+  const transfers = useTabRows('Transfers');
   const transactions = useTransactions();
   const { hasUpdate } = useAppUpdate();
+  const salaryAmountPaise = Number(useMetaValue('salary_amount_paise', '0')) || 0;
+  const salaryDay = useMetaValue('salary_day', '');
+  const autoCloseMode = useMetaValue('auto_close_mode', 'ask');
+  const notifLang = useMetaValue('notif_lang', '');
+  const currency = useMetaValue('currency', 'INR');
+  const locale = useMetaValue('locale', 'en-IN');
 
   const ready = accounts !== undefined && lastSync !== null;
   const noAccounts = (accounts?.length ?? 0) === 0;
@@ -200,6 +249,43 @@ export function Layout() {
     categories,
     transactions,
   );
+
+  const bellCount = useMemo(() => {
+    const activeAccs = (accounts ?? []).filter((a) => !asBool(a.deleted) && a.active !== false);
+    const bals = accountBalances(accounts ?? [], transactions ?? [], transfers ?? []);
+    let spendable = 0;
+    for (const acc of activeAccs) {
+      if (!asBool(acc.is_savings)) {
+        spendable += bals.get(asString(acc.id)) ?? 0;
+      }
+    }
+    return buildBellNotifications({
+      pendingCaptureCount: pendingCaptures.length,
+      salaryAmountPaise,
+      salaryDay,
+      autoCloseMode,
+      notifLang,
+      transactions: transactions ?? [],
+      budgetRows: budgets ?? [],
+      goalRows: goals ?? [],
+      spendableBalance: spendable,
+      locale,
+      currency,
+    }).length;
+  }, [
+    accounts,
+    transactions,
+    transfers,
+    pendingCaptures.length,
+    salaryAmountPaise,
+    salaryDay,
+    autoCloseMode,
+    notifLang,
+    budgets,
+    goals,
+    locale,
+    currency,
+  ]);
 
   useWidgetSync(Boolean(conn));
 
@@ -322,7 +408,7 @@ export function Layout() {
               setQuickAddOpen(true);
             }}
             title="New entry (press n) — Type, Speak, or Scan"
-            className="mb-4 flex items-center justify-center lg:justify-between gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+            className="glass-fab mb-4 flex items-center justify-center lg:justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition active:scale-[0.98]"
           >
             <span className="flex items-center gap-2">
               <Plus className="h-4 w-4 shrink-0" strokeWidth={2.4} />
@@ -366,82 +452,131 @@ export function Layout() {
               {title}
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {location.pathname === '/goals' ? (
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-new-goal'))}
-                className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-on-accent transition hover:brightness-105 active:scale-95 shadow-sm"
+                className="glass-fab flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-on-accent transition hover:brightness-105 active:scale-95"
               >
                 <Icon name="add" size={15} />
                 <span>New</span>
               </button>
             ) : (
-              <SyncBadge />
+              <div className="glass-control rounded-full border px-2.5 py-1">
+                <SyncBadge />
+              </div>
             )}
+            <button
+              type="button"
+              onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
+              className="glass-control flex h-8 w-8 items-center justify-center rounded-full border text-accent transition"
+              aria-label="Toggle Light/Dark theme"
+              title={resolved === 'dark' ? 'Switch to Warm Copper (Light)' : 'Switch to Obsidian Brass (Dark)'}
+            >
+              {resolved === 'dark' ? (
+                <Sun className="h-4 w-4" strokeWidth={2} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={2} />
+              )}
+            </button>
             {location.pathname === '/dashboard' && (
-              <NavLink
-                to="/settings"
-                className="relative flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text transition active:scale-95"
-                aria-label="Settings"
-              >
-                <Icon name="settings" size={20} />
-                {hasUpdate && (
-                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-accent animate-pulse" />
-                )}
-              </NavLink>
+              <>
+                <div className="relative inline-flex shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.play('click');
+                      openNotificationsCenter();
+                    }}
+                    className="glass-control flex h-8 w-8 items-center justify-center rounded-full border text-text transition"
+                    aria-label="Open notifications inbox"
+                    title="Inbox & alerts"
+                  >
+                    <Bell className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                  {bellCount > 0 && (
+                    <span className="pointer-events-none absolute -top-1 -right-1 z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-[9.5px] font-bold text-on-accent shadow-sm ring-1 ring-bg">
+                      {bellCount > 9 ? '9+' : bellCount}
+                    </span>
+                  )}
+                </div>
+                <NavLink
+                  to="/settings"
+                  className="glass-control relative flex h-8 w-8 items-center justify-center rounded-full border text-muted hover:text-text transition"
+                  aria-label="Settings"
+                >
+                  <SettingsIcon className="h-4 w-4" strokeWidth={2} />
+                  {hasUpdate && (
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-accent animate-pulse" />
+                  )}
+                </NavLink>
+              </>
             )}
           </div>
         </header>
 
-        {/* Scrollable page body */}
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 md:px-8 py-3 md:py-6 pb-[calc(env(safe-area-inset-bottom)+108px)] md:pb-8">
+        {/* Scrollable page body (HyperOS x-spring rebound: stiffness 300, damping 20, mass 1) */}
+        <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 md:px-8 py-3 md:py-6 pb-[calc(env(safe-area-inset-bottom)+108px)] md:pb-8">
           <div className="max-w-7xl mx-auto w-full">
-            <Outlet />
+            <motion.div
+              key={location.pathname}
+              initial={aliveUi ? { x: tabDir * 56, opacity: 0.72 } : false}
+              animate={{ x: 0, opacity: 1 }}
+              transition={
+                aliveUi
+                  ? { type: 'spring', stiffness: 220, damping: 18, mass: 1.05 }
+                  : { duration: 0 }
+              }
+            >
+              <Outlet />
+            </motion.div>
           </div>
         </main>
 
-        {/* Mobile Bottom Navigation (< md) */}
+        {/* Bottom Frosted Blur Scrim (blurs scrolled content below/behind dock & + FAB) */}
+        <div className="dock-bottom-scrim md:hidden" aria-hidden="true" />
+
+        {/* Mobile Floating Liquid-Glass Dock + Separated + FAB (< md) */}
         <nav
-          className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md px-3"
+          className="md:hidden pointer-events-none fixed inset-x-3 bottom-3 z-30 mx-auto max-w-md flex items-center gap-2.5 pb-[env(safe-area-inset-bottom,0px)]"
           aria-label="Primary"
         >
-          <div className="pointer-events-auto relative flex items-center justify-between border-t border-line bg-bg/95 backdrop-blur-md px-3 pb-[calc(env(safe-area-inset-bottom)+4px)]">
-            {LEFT.map((item) => (
-              <NavButton key={item.to} item={item} />
+          <div className="glass-dock pointer-events-auto relative flex-1 grid grid-cols-4 p-1.5 rounded-2xl border overflow-hidden">
+            <div className="dock-ambient-glint" aria-hidden="true" />
+            {[...LEFT, ...RIGHT].map((item) => (
+              <NavButton key={item.to} item={item} aliveUi={aliveUi} />
             ))}
-
-            {/* FAB spacer */}
-            <div className="w-16 shrink-0" aria-hidden="true" />
-
-            {RIGHT.map((item) => (
-              <NavButton key={item.to} item={item} />
-            ))}
-
-            {/* Floating action button — centred, raised above nav */}
-            <motion.button
-              type="button"
-              onClick={() => {
-                sound.play('click');
-                window.location.assign('#/');
-              }}
-              aria-label="Add entry"
-              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-0 rounded-full"
-              whileTap={{ scale: 0.9 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-            >
-              <motion.span
-                className="relative flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-on-accent shadow-lg"
-                animate={{ rotate: onAdd ? 45 : 0 }}
-                transition={{ type: 'spring', stiffness: 340, damping: 20 }}
-              >
-                <Icon name="add" size={24} />
-                {dirty > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg bg-accent" />
-                )}
-              </motion.span>
-            </motion.button>
           </div>
+
+          <motion.button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              if (onAdd) {
+                navigate(lastNonAddRouteRef.current || '/dashboard');
+              } else {
+                lastNonAddRouteRef.current = `${location.pathname}${location.search}`;
+                navigate('/');
+              }
+            }}
+            aria-label={onAdd ? 'Close add entry' : 'Add entry'}
+            whileTap={aliveUi ? { scale: 0.9 } : undefined}
+            transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+            className="glass-fab pointer-events-auto relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-on-accent"
+          >
+            <span className="dock-ambient-glint" style={{ width: '75%' }} aria-hidden="true" />
+            <motion.span
+              className="relative z-10 flex items-center justify-center"
+              animate={{ rotate: onAdd ? 45 : 0 }}
+              transition={{ type: 'spring', stiffness: 340, damping: 20 }}
+            >
+              <Plus className="h-6 w-6" strokeWidth={2.4} />
+            </motion.span>
+            {dirty > 0 && (
+              <span className="absolute right-1.5 top-1.5 z-10 h-2 w-2 rounded-full border border-bg bg-on-accent" />
+            )}
+          </motion.button>
         </nav>
       </div>
 

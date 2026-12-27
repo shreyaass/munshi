@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatPaise, goalProgress, resolveBudgets } from '@em/core';
 import { Sheet } from './Sheet';
 import { Icon } from './Icon';
+import { CategoryIcon } from './CategoryIcon';
 import { GoalSheet } from './GoalSheet';
 import { resolveGoalIcon } from './GoalCard';
 import { asNumber, asString, categoriesFor, rowMonth } from '../lib/analytics';
@@ -205,8 +206,13 @@ export function GoalsSheet({ open, onClose, month }: GoalsSheetProps) {
                         onClick={() => pick(id)}
                         className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition active:bg-raised/60"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised text-base">
-                          {asString(category.icon) || '📦'}
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised text-accent">
+                          <CategoryIcon
+                            icon={asString(category.icon)}
+                            name={asString(category.name)}
+                            size={17}
+                            className="text-accent"
+                          />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
                           {asString(category.name) || 'Category'}

@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { App } from './App';
 import { ThemeProvider } from './lib/theme';
+import { installAliveInteractions } from './lib/aliveUi';
 import './index.css';
+
+installAliveInteractions();
 
 if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

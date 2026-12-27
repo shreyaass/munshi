@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BellRing } from 'lucide-react';
+import { Bell, ChevronDown } from 'lucide-react';
+import { CashBundleIcon } from '../components/CashBundleIcon';
+import { sound } from '../lib/sound';
 import {
   currentMonthKey,
   daysLeftInMonth,
@@ -32,19 +34,17 @@ import { GoalDetailModal } from '../components/GoalDetailModal';
 import { EditMonthlyLimitModal } from '../components/EditMonthlyLimitModal';
 import { SegmentedLimitBar } from '../components/SegmentedLimitBar';
 import { MonthEndModal } from '../components/MonthEndModal';
+import { SunburstChart, type SunburstCategory } from '../components/SunburstChart';
+import { NotificationsModal } from '../components/NotificationsModal';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { openCatchUpDeck, useAutoCaptureQueue } from '../lib/autoCapture';
-
-/** Map a category name to a Material Symbols icon name */
-function categoryIcon(name: string): Parameters<typeof Icon>[0]['name'] {
-  const n = name.toLowerCase();
-  if (n.includes('food') || n.includes('dining') || n.includes('restaurant') || n.includes('eat') || n.includes('swiggy') || n.includes('zomato')) return 'restaurant';
-  if (n.includes('grocer') || n.includes('shop') || n.includes('market') || n.includes('basket')) return 'shopping_basket';
-  if (n.includes('transport') || n.includes('travel') || n.includes('train') || n.includes('commute') || n.includes('bus') || n.includes('metro') || n.includes('fuel')) return 'train';
-  if (n.includes('bill') || n.includes('utilit') || n.includes('electric') || n.includes('broadband') || n.includes('phone') || n.includes('internet')) return 'receipt_long';
-  if (n.includes('income') || n.includes('work') || n.includes('freelance') || n.includes('salary') || n.includes('consult')) return 'work';
-  return 'receipt_long';
-}
+import {
+  OPEN_NOTIFICATIONS_EVENT,
+  buildBellNotifications,
+  computeSpendTodayAllowance,
+  type BellNotificationItem,
+} from '../lib/notificationsCenter';
 
 function formatDateLabel(dateStr: string, locale: string): string {
   if (!dateStr) return '';
@@ -74,6 +74,27 @@ export function Dashboard() {
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const [editLimitOpen, setEditLimitOpen] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
+  const [whereOpen, setWhereOpen] = useState(true);
+  const [whereView, setWhereView] = useState<'bars' | 'sunburst'>('bars');
+  const [recentOpen, setRecentOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : false,
+  );
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // Keep both Where it went & Recent entries expanded by default on Desktop / Tablet widths
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const syncDesktopExpand = (matches: boolean) => {
+      if (matches) {
+        setWhereOpen(true);
+        setRecentOpen(true);
+      }
+    };
+    syncDesktopExpand(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => syncDesktopExpand(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const transactions = useTransactions();
   const categories = useTabRows('Categories');
@@ -216,22 +237,44 @@ export function Dashboard() {
   const daysPassed = Math.max(1, new Date().getDate());
   const perDayAvg = Math.round(totals.spent / daysPassed);
 
-  // Category breakdown: Where it went
-  const whereItWent = useMemo(() => {
-    const map = new Map<string, number>();
+  // Category + item breakdown: Where it went (powers both Bars and Sunburst drilldown)
+  const whereItWent = useMemo<SunburstCategory[]>(() => {
+    const map = new Map<
+      string,
+      {
+        spent: number;
+        items: Map<string, { label: string; spent: number; count: number }>;
+      }
+    >();
     for (const { row, kind } of transactions ?? []) {
       if (kind !== 'expense' || rowMonth(row) !== month) continue;
       const id = asString(row.category_id);
-      map.set(id, (map.get(id) ?? 0) + (Number(row.amount_paise) || 0));
+      const amount = Number(row.amount_paise) || 0;
+      const bucket = map.get(id) ?? { spent: 0, items: new Map() };
+      bucket.spent += amount;
+
+      const rawLabel = asString(row.payee) || asString(row.note) || 'General spend';
+      const itemKey = `${id}::${rawLabel.toLowerCase()}`;
+      const existing = bucket.items.get(itemKey);
+      if (existing) {
+        existing.spent += amount;
+        existing.count += 1;
+      } else {
+        bucket.items.set(itemKey, { label: rawLabel, spent: amount, count: 1 });
+      }
+      map.set(id, bucket);
     }
     return [...map.entries()]
-      .map(([id, spent]) => {
+      .map(([id, bucket]) => {
         const cat = (categories ?? []).find((c) => asString(c.id) === id);
         return {
           id,
           name: asString(cat?.name) || 'Other',
           icon: asString(cat?.icon),
-          spent,
+          spent: bucket.spent,
+          items: [...bucket.items.entries()]
+            .map(([itemId, info]) => ({ id: itemId, ...info }))
+            .sort((a, b) => b.spent - a.spent),
         };
       })
       .sort((a, b) => b.spent - a.spent);
@@ -249,125 +292,205 @@ export function Dashboard() {
   }, [transactions]);
 
   const { items: pendingCaptures } = useAutoCaptureQueue(accounts, categories, transactions);
+  const salaryAmountPaise = Number(useMetaValue('salary_amount_paise', '0')) || 0;
+  const salaryDay = useMetaValue('salary_day', '');
+  const autoCloseMode = useMetaValue('auto_close_mode', 'ask');
+  const notifLang = useMetaValue('notif_lang', '');
+
+  useEffect(() => {
+    const onOpenInbox = () => setNotificationsOpen(true);
+    window.addEventListener(OPEN_NOTIFICATIONS_EVENT, onOpenInbox);
+    return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, onOpenInbox);
+  }, []);
+
+  const spendToday = useMemo(
+    () =>
+      computeSpendTodayAllowance({
+        monthlyLimitPaise: monthlyCap.limitPaise,
+        spentThisMonthPaise: totals.spent,
+        spendableBalancePaise: spendableBalance,
+        daysRemaining: monthlyCap.daysRemaining,
+      }),
+    [monthlyCap.limitPaise, totals.spent, spendableBalance, monthlyCap.daysRemaining],
+  );
+
+  const bellItems = useMemo(() => {
+    const preview = pendingCaptures
+      .slice(0, 2)
+      .map((p) => `${p.payee} ${formatPaise(p.amountPaise, locale, currency, { decimals: false })}`)
+      .join(' · ');
+
+    return buildBellNotifications({
+      pendingCaptureCount: pendingCaptures.length,
+      pendingCapturePreview:
+        pendingCaptures.length > 0
+          ? `${preview}${pendingCaptures.length > 2 ? ` & ${pendingCaptures.length - 2} more` : ''}`
+          : undefined,
+      salaryAmountPaise,
+      salaryDay,
+      autoCloseMode,
+      notifLang,
+      transactions: transactions ?? [],
+      budgetRows: budgetRows ?? [],
+      goalRows: goalRows ?? [],
+      spendableBalance,
+      locale,
+      currency,
+    });
+  }, [
+    pendingCaptures,
+    locale,
+    currency,
+    salaryAmountPaise,
+    salaryDay,
+    autoCloseMode,
+    notifLang,
+    transactions,
+    budgetRows,
+    goalRows,
+    spendableBalance,
+  ]);
+
+  function handleBellAction(item: BellNotificationItem) {
+    setNotificationsOpen(false);
+    switch (item.action) {
+      case 'open-catchup':
+        openCatchUpDeck(pendingCaptures[0]?.id);
+        break;
+      case 'go-salary':
+        navigate('/settings#salary');
+        break;
+      case 'go-notif-lang':
+        navigate('/settings#notifications');
+        break;
+      case 'open-close-month':
+        setMonthEndOpen(true);
+        break;
+      case 'open-monthly-limit':
+        setEditLimitOpen(true);
+        break;
+      case 'go-goals':
+        navigate('/goals');
+        break;
+      case 'go-add':
+        setAddOpen(true);
+        break;
+    }
+  }
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Desktop / Tablet Header (md+) */}
-      <div className="hidden md:flex items-center justify-between pb-2 pt-1">
-        <div>
+      {/* Desktop / Tablet Header (md+) — Clean single row; Left sidebar already holds + New entry */}
+      <div className="hidden md:flex items-center justify-between gap-4 pb-2 pt-1">
+        <div className="min-w-0">
           <h1 className="font-display text-3xl lg:text-4xl font-medium text-text">Dashboard</h1>
           <p className="text-xs text-muted mt-1 uppercase tracking-[0.08em] font-medium">
             {monthLabel(month, locale)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                sound.play('click');
+                setNotificationsOpen(true);
+              }}
+              aria-label="Open notifications inbox"
+              title="Inbox & alerts"
+              className="glass-control flex h-10 w-10 items-center justify-center rounded-xl border border-line text-text"
+            >
+              <Bell className="h-4 w-4 text-accent" strokeWidth={2.1} />
+            </button>
+            {bellItems.length > 0 && (
+              <span className="pointer-events-none absolute -top-1.5 -right-1.5 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-on-accent tabular shadow-sm ring-2 ring-bg">
+                {bellItems.length > 9 ? '9+' : bellItems.length}
+              </span>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => setMonthEndOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold text-text shadow-sm transition hover:bg-raised active:scale-[0.99]"
+            onClick={() => {
+              sound.play('click');
+              setMonthEndOpen(true);
+            }}
+            className="glass-control flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-line px-3 py-2 text-xs lg:text-sm font-semibold text-text"
           >
-            <Icon name="event_available" size={17} className="text-accent" />
+            <Icon name="event_available" size={16} className="text-accent" />
             <span>Close month</span>
           </button>
           <button
             type="button"
-            onClick={() => setCatModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold text-text shadow-sm transition hover:bg-raised active:scale-[0.99]"
+            onClick={() => {
+              sound.play('click');
+              setCatModalOpen(true);
+            }}
+            className="glass-control flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-line px-3 py-2 text-xs lg:text-sm font-semibold text-text"
           >
-            <Icon name="label" size={17} className="text-accent" />
+            <Icon name="label" size={16} className="text-accent" />
             <span>Add category</span>
           </button>
           <button
             type="button"
             onClick={() => {
+              sound.play('click');
               setGoalModalTab('save');
               setGoalModalOpen(true);
             }}
-            className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold text-text shadow-sm transition hover:bg-raised active:scale-[0.99]"
+            className="glass-control flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-line px-3 py-2 text-xs lg:text-sm font-semibold text-text"
           >
-            <Icon name="savings" size={18} className="text-accent" />
+            <Icon name="savings" size={17} className="text-accent" />
             <span>New goal</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:brightness-105 active:scale-[0.99]"
-          >
-            <Icon name="add" size={18} />
-            <span>Add entry</span>
           </button>
         </div>
       </div>
 
-      {/* Mobile quick actions bar */}
-      <div className="grid grid-cols-3 gap-1.5 md:hidden pb-0.5">
+      {/* Mobile quick actions bar (proportional widths so "Add category" never truncates) */}
+      <div className="grid grid-cols-[1.24fr_0.94fr_1.06fr] gap-1.5 md:hidden pb-0.5">
         <button
           type="button"
-          onClick={() => setCatModalOpen(true)}
-          className="flex items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-text shadow-sm min-w-0"
+          onClick={() => {
+            sound.play('click');
+            setCatModalOpen(true);
+          }}
+          className="glass-control flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 py-2 text-[10.5px] font-semibold text-text shadow-sm"
         >
-          <Icon name="label" size={14} className="text-accent shrink-0" />
-          <span className="truncate">Add category</span>
+          <Icon name="label" size={13} className="text-accent shrink-0" />
+          <span>Add category</span>
         </button>
         <button
           type="button"
           onClick={() => {
+            sound.play('click');
             setGoalModalTab('save');
             setGoalModalOpen(true);
           }}
-          className="flex items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-text shadow-sm min-w-0"
+          className="glass-control flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 py-2 text-[10.5px] font-semibold text-text shadow-sm"
         >
-          <Icon name="savings" size={14} className="text-accent shrink-0" />
-          <span className="truncate">New goal</span>
+          <Icon name="savings" size={13} className="text-accent shrink-0" />
+          <span>New goal</span>
         </button>
         <button
           type="button"
-          onClick={() => setMonthEndOpen(true)}
-          className="flex items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2 py-2 text-[11px] font-semibold text-text shadow-sm min-w-0"
+          onClick={() => {
+            sound.play('click');
+            setMonthEndOpen(true);
+          }}
+          className="glass-control flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 py-2 text-[10.5px] font-semibold text-text shadow-sm"
         >
-          <Icon name="event_available" size={14} className="text-accent shrink-0" />
-          <span className="truncate">Close month</span>
+          <Icon name="event_available" size={13} className="text-accent shrink-0" />
+          <span>Close month</span>
         </button>
       </div>
 
-      {/* Pending Auto-Detected Transactions Strip (opens Slack-style Catch-Up Deck) */}
-      {pendingCaptures.length > 0 && (
-        <button
-          type="button"
-          onClick={() => openCatchUpDeck(pendingCaptures[0]?.id)}
-          className="w-full rounded-[20px] border border-accent/50 bg-accent/10 px-4 py-3.5 flex items-center justify-between gap-3 text-left shadow-sm transition hover:bg-accent/15 active:scale-[0.995]"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent font-mono text-sm font-bold tabular">
-              {pendingCaptures.length}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-text flex items-center gap-1.5">
-                <BellRing className="h-3.5 w-3.5 text-accent shrink-0" strokeWidth={2.2} />
-                <span className="truncate">
-                  {pendingCaptures.length}{' '}
-                  {pendingCaptures.length === 1 ? 'detected entry' : 'detected entries'} to review
-                </span>
-              </p>
-              <p className="text-xs text-muted truncate mt-0.5">
-                {pendingCaptures
-                  .slice(0, 2)
-                  .map((p) => `${p.payee} ${formatPaise(p.amountPaise, locale, currency, { decimals: false })}`)
-                  .join(' · ')}
-                {pendingCaptures.length > 2 ? ` & ${pendingCaptures.length - 2} more` : ''}
-              </p>
-            </div>
-          </div>
-          <span className="shrink-0 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent">
-            Review
-          </span>
-        </button>
-      )}
-
       {/* Top 1: Prominent MONTHLY LIMIT Card (Positioned at the TOP as requested) */}
       <div
-        onClick={() => setEditLimitOpen(true)}
-        className="cursor-pointer rounded-[20px] border border-line bg-surface p-5 shadow-sm space-y-3 transition hover:border-accent/40 active:scale-[0.998]"
+        data-ripple="true"
+        onClick={() => {
+          sound.play('click');
+          setEditLimitOpen(true);
+        }}
+        className="tactile-card cursor-pointer rounded-[20px] border border-line bg-surface p-5 shadow-sm space-y-3 hover:border-accent/40"
       >
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-medium tracking-[0.12em] uppercase text-muted">
@@ -397,9 +520,10 @@ export function Dashboard() {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                sound.play('click');
                 setEditLimitOpen(true);
               }}
-              className="flex items-center gap-1 text-xs font-medium text-accent hover:underline ml-1"
+              className="glass-control flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-accent ml-1"
             >
               <span>{monthlyCap.isUnconfigured ? 'Set limit' : 'Edit'}</span>
               <Icon name="edit" size={13} />
@@ -458,10 +582,85 @@ export function Dashboard() {
         )}
       </div>
 
+      {/* Daily Safe-Spend KPI Strip (Dynamic semantic styling: ok / warn / critical) */}
+      {(() => {
+        const tierStyle =
+          spendToday.status === 'critical'
+            ? {
+                card: 'border-expense/50 bg-expense/10 hover:border-expense',
+                icon: 'text-expense',
+                badge: 'border-expense/40 bg-expense/15 text-expense',
+                badgeText: 'LIMIT HIT',
+                sub: 'text-expense font-medium',
+                val: 'text-expense',
+              }
+            : spendToday.status === 'warn'
+              ? {
+                  card: 'border-goal-warn/45 bg-goal-warn-soft/35 hover:border-goal-warn',
+                  icon: 'text-goal-warn',
+                  badge: 'border-goal-warn/40 bg-goal-warn-soft text-goal-warn',
+                  badgeText: 'CAUTION',
+                  sub: 'text-goal-warn font-medium',
+                  val: 'text-goal-warn',
+                }
+              : {
+                  card: 'border-income/35 bg-surface hover:border-income/60',
+                  icon: 'text-income',
+                  badge: 'border-income/35 bg-income/15 text-income',
+                  badgeText: 'ON PACE',
+                  sub: 'text-muted',
+                  val: 'text-income',
+                };
+
+        return (
+          <div
+            data-ripple="true"
+            onClick={() => {
+              sound.play('click');
+              setEditLimitOpen(true);
+            }}
+            className={`tactile-card cursor-pointer rounded-[20px] border px-5 py-4 shadow-sm flex items-center justify-between gap-4 transition ${tierStyle.card}`}
+          >
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CashBundleIcon className={`h-4 w-4 shrink-0 ${tierStyle.icon}`} />
+                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted">
+                  Safe to spend today
+                </span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${tierStyle.badge}`}
+                >
+                  {tierStyle.badgeText}
+                </span>
+              </div>
+              <p className={`text-[11px] leading-snug ${tierStyle.sub}`}>
+                {spendToday.cappedBy === 'over'
+                  ? 'Limit or spendable balance reached — pause extra spends'
+                  : spendToday.cappedBy === 'balance'
+                    ? `Tight cash: ${formatPaise(spendableBalance, locale, currency, { decimals: false })} spendable across ${monthlyCap.daysRemaining}d`
+                    : spendToday.cappedBy === 'unset'
+                      ? `From ${formatPaise(spendableBalance, locale, currency, { decimals: false })} balance over ${monthlyCap.daysRemaining} days`
+                      : `Live across ${monthlyCap.daysRemaining} days left · grows if income lands`}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={`money text-2xl sm:text-3xl font-medium tabular ${tierStyle.val}`}>
+                {formatPaise(spendToday.spendTodayPaise, locale, currency, { decimals: false })}
+              </p>
+              <p className="font-mono text-[10px] text-muted uppercase tracking-wider">today</p>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Top 2: Metrics Grid (Side-by-side on mobile: Spent & Received in row 1, Total Balance & Saved in row 2) */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {/* Spent This Month */}
-        <div className="rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm">
+        <div
+          data-ripple="true"
+          onClick={() => sound.play('click')}
+          className="tactile-card cursor-pointer rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm"
+        >
           <div>
             <p className="text-[10px] lg:text-[11px] uppercase tracking-[0.12em] text-muted font-medium truncate">
               Spent this month
@@ -476,7 +675,11 @@ export function Dashboard() {
         </div>
 
         {/* Received & Net */}
-        <div className="rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm">
+        <div
+          data-ripple="true"
+          onClick={() => sound.play('click')}
+          className="tactile-card cursor-pointer rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm"
+        >
           <div>
             <p className="text-[10px] lg:text-[11px] uppercase tracking-[0.12em] text-muted font-medium truncate">
               Received
@@ -494,7 +697,11 @@ export function Dashboard() {
         </div>
 
         {/* Total Balance (Prominently displayed on Dashboard) */}
-        <div className="rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm">
+        <div
+          data-ripple="true"
+          onClick={() => sound.play('click')}
+          className="tactile-card cursor-pointer rounded-[20px] border border-line bg-surface p-4 lg:p-5 flex flex-col justify-between min-h-[135px] shadow-sm"
+        >
           <div>
             <div className="flex items-center justify-between">
               <p className="text-[10px] lg:text-[11px] uppercase tracking-[0.12em] text-muted font-medium truncate">
@@ -514,8 +721,12 @@ export function Dashboard() {
         {/* Saved Towards Goals (Rephrased) */}
         <button
           type="button"
-          onClick={() => navigate('/goals')}
-          className="rounded-[20px] border border-line bg-surface p-4 lg:p-5 text-left flex flex-col justify-between min-h-[135px] shadow-sm transition hover:border-line/90 active:scale-[0.995]"
+          data-ripple="true"
+          onClick={() => {
+            sound.play('click');
+            navigate('/goals');
+          }}
+          className="tactile-card rounded-[20px] border border-line bg-surface p-4 lg:p-5 text-left flex flex-col justify-between min-h-[135px] shadow-sm hover:border-line/90"
         >
           <div>
             <div className="flex items-center justify-between">
@@ -554,8 +765,11 @@ export function Dashboard() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/goals')}
-            className="flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+            onClick={() => {
+              sound.play('click');
+              navigate('/goals');
+            }}
+            className="glass-control flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-accent"
           >
             <span>View all</span>
             <Icon name="arrow_forward" size={13} />
@@ -631,89 +845,181 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* Main 2-Column Section: Where it went + Recent Entries */}
+      {/* Main 2-Column Section: Independent Expandable Where it went (Open by default) + Recent Entries */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
         {/* Where It Went (Category Breakdown) */}
-        <section className="rounded-[20px] border border-line bg-surface p-5 shadow-sm">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted mb-4">
-            Where it went
-          </h2>
-          {whereItWent.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted">No expenses recorded yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {whereItWent.slice(0, 6).map((cat) => {
-                const icon = categoryIcon(cat.name);
-                return (
-                  <div key={cat.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-raised text-muted text-xs">
-                          {cat.icon ? (
-                            <span className="leading-none text-sm">{cat.icon}</span>
-                          ) : (
-                            <Icon name={icon} size={14} />
-                          )}
-                        </div>
-                        <span className="font-medium text-text truncate">{cat.name}</span>
-                      </div>
-                      <span className="font-mono text-muted tabular shrink-0 ml-2">
-                        {formatPaise(cat.spent, locale, currency, { decimals: false })}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
-                      <div
-                        className="h-full rounded-full bg-accent transition-all duration-500"
-                        style={{
-                          width: `${totals.spent > 0 ? Math.min(100, Math.max(2, (cat.spent / totals.spent) * 100)) : 0}%`,
+        <section className="rounded-[20px] border border-line bg-surface overflow-hidden shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setWhereOpen((v) => !v);
+            }}
+            className="w-full p-5 flex items-center justify-between text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                Where it went
+              </h2>
+              {!whereOpen && whereItWent[0] && (
+                <span className="font-mono text-[11px] text-accent truncate">
+                  {whereItWent[0].name} {formatPaise(whereItWent[0].spent, locale, currency, { decimals: false })}
+                </span>
+              )}
+            </div>
+            <span className="glass-control flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-accent">
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-300 ${whereOpen ? 'rotate-180' : ''}`}
+                strokeWidth={2.2}
+              />
+            </span>
+          </button>
+          {whereOpen && (
+            <div className="px-5 pb-5">
+              {whereItWent.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted">No expenses recorded yet.</p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    <div className="glass-tabs inline-grid grid-cols-2 gap-1 rounded-full p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('click');
+                          setWhereView('bars');
                         }}
-                      />
+                        className={`glass-tab rounded-full px-3 py-1 text-[10.5px] font-semibold ${
+                          whereView === 'bars'
+                            ? 'glass-tab-active text-text'
+                            : 'border border-transparent text-muted hover:text-text'
+                        }`}
+                      >
+                        Bars
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.play('click');
+                          setWhereView('sunburst');
+                        }}
+                        className={`glass-tab rounded-full px-3 py-1 text-[10.5px] font-semibold ${
+                          whereView === 'sunburst'
+                            ? 'glass-tab-active text-text'
+                            : 'border border-transparent text-muted hover:text-text'
+                        }`}
+                      >
+                        Sunburst
+                      </button>
                     </div>
                   </div>
-                );
-              })}
+
+                  {whereView === 'sunburst' ? (
+                    <SunburstChart
+                      categories={whereItWent}
+                      totalSpent={totals.spent}
+                      locale={locale}
+                      currency={currency}
+                    />
+                  ) : (
+                    <div className="space-y-4">
+                      {whereItWent.slice(0, 6).map((cat) => (
+                        <div key={cat.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-raised text-accent">
+                                <CategoryIcon icon={cat.icon} name={cat.name} size={14} className="text-accent" />
+                              </div>
+                              <span className="font-medium text-text truncate">{cat.name}</span>
+                            </div>
+                            <span className="font-mono text-muted tabular shrink-0 ml-2">
+                              {formatPaise(cat.spent, locale, currency, { decimals: false })}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+                            <div
+                              className="h-full rounded-full bg-accent transition-all duration-500"
+                              style={{
+                                width: `${totals.spent > 0 ? Math.min(100, Math.max(2, (cat.spent / totals.spent) * 100)) : 0}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>
 
         {/* Recent Entries */}
-        <section className="rounded-[20px] border border-line bg-surface p-5 shadow-sm">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted mb-3">
-            Recent entries
-          </h2>
-          {recentEntries.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted">No entries yet for {monthLabel(month, locale)}.</p>
-          ) : (
-            <div className="divide-y divide-line/60">
-              {recentEntries.map(({ row, kind }, i) => {
-                const catId = asString(row.category_id);
-                const cat = (categories ?? []).find((c) => asString(c.id) === catId);
-                const catName = asString(cat?.name) || 'Other';
-                const icon = categoryIcon(catName);
-                const amount = Number(row.amount_paise) || 0;
-                const payeeName = asString(row.payee) || catName;
-                const dateStr = asString(row.date ?? '');
-                const dateLabel = formatDateLabel(dateStr, locale);
-                const isExpense = kind === 'expense';
+        <section className="rounded-[20px] border border-line bg-surface overflow-hidden shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              setRecentOpen((v) => !v);
+            }}
+            className="w-full p-5 flex items-center justify-between text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                Recent entries
+              </h2>
+              <span className="font-mono text-[11px] text-muted tabular">
+                {recentEntries.length} {recentEntries.length === 1 ? 'entry' : 'entries'}
+              </span>
+            </div>
+            <span className="glass-control flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-accent">
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-300 ${recentOpen ? 'rotate-180' : ''}`}
+                strokeWidth={2.2}
+              />
+            </span>
+          </button>
+          {recentOpen && (
+            <div className="px-5 pb-5">
+              {recentEntries.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted">No entries yet for {monthLabel(month, locale)}.</p>
+              ) : (
+                <div className="divide-y divide-line/60">
+                  {recentEntries.map(({ row, kind }, i) => {
+                    const catId = asString(row.category_id);
+                    const cat = (categories ?? []).find((c) => asString(c.id) === catId);
+                    const catName = asString(cat?.name) || 'Other';
+                    const catIcon = asString(cat?.icon);
+                    const amount = Number(row.amount_paise) || 0;
+                    const payeeName = asString(row.payee) || catName;
+                    const dateStr = asString(row.date ?? '');
+                    const dateLabel = formatDateLabel(dateStr, locale);
+                    const isExpense = kind === 'expense';
 
-                return (
-                  <div key={asString(row.id) || i} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised text-muted">
-                      <Icon name={icon} size={18} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-text">{payeeName}</p>
-                      <p className="text-[11px] text-muted truncate">
-                        {catName}
-                        {dateLabel ? ` · ${dateLabel}` : ''}
-                      </p>
-                    </div>
-                    <span className={`money shrink-0 text-sm font-medium tabular ${isExpense ? 'text-expense' : 'text-income'}`}>
-                      {isExpense ? '− ' : '+ '}{formatPaise(amount, locale, currency, { decimals: false })}
-                    </span>
-                  </div>
-                );
-              })}
+                    return (
+                      <div key={asString(row.id) || i} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-raised">
+                          <CategoryIcon
+                            icon={catIcon}
+                            name={catName}
+                            size={17}
+                            className={isExpense ? 'text-accent' : 'text-income'}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-text">{payeeName}</p>
+                          <p className="text-[11px] text-muted truncate">
+                            {catName}
+                            {dateLabel ? ` · ${dateLabel}` : ''}
+                          </p>
+                        </div>
+                        <span className={`money shrink-0 text-sm font-medium tabular ${isExpense ? 'text-expense' : 'text-income'}`}>
+                          {isExpense ? '− ' : '+ '}{formatPaise(amount, locale, currency, { decimals: false })}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -723,7 +1029,7 @@ export function Dashboard() {
       {balances.size > 0 && (
         <section className="md:hidden">
           <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Balances</h2>
-          <ul className="divide-y divide-line rounded-[20px] border border-line bg-surface overflow-hidden shadow-sm">
+          <ul className="tactile-card divide-y divide-line rounded-[20px] border border-line bg-surface overflow-hidden shadow-sm" data-ripple="true">
             {[...balances.entries()].map(([id, value]) => {
               const account = (accounts ?? []).find((a) => asString(a.id) === id);
               if (!account || account.deleted) return null;
@@ -762,6 +1068,12 @@ export function Dashboard() {
         open={monthEndOpen}
         onClose={() => setMonthEndOpen(false)}
         monthKey={month}
+      />
+      <NotificationsModal
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        items={bellItems}
+        onTriggerAction={handleBellAction}
       />
     </div>
   );
